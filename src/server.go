@@ -352,6 +352,9 @@ func (m *ManagerServer) handle(w http.ResponseWriter, r *http.Request, write boo
 		}
 	}
 	role := m.store.role
+	if write && path == "/api/desktop/control" {
+		return m.desktopControl(w, r, data)
+	}
 	if write && path == "/api/desktop/open" {
 		return m.desktopOpen(w, r, data)
 	}

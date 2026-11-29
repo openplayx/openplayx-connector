@@ -243,3 +243,11 @@ same-account devices; the path must match the service base path. Obtain the
 fingerprint from a trusted server configuration, not an unknown LAN response.
 Forwarding targets and media passwords are not included in this metadata.
 SMB currently remains remote-only; its secure LAN transport is a separate phase.
+
+## Desktop presence (macOS / Windows / Linux)
+
+The macOS app stays in the menu bar; Windows uses the notification area. Linux desktops with StatusNotifier/AppIndicator support get a tray icon. The menu shows account/transport state and version, and offers Open management page, Show logs, Start at login, and Quit Connector. Closing the browser keeps the service running; quitting from the menu or web page stops the service and removes its icon. Reopening does not create a duplicate service or tray. Login startup is opt-in and does not open the browser.
+
+On Linux, extract the matching architecture archive and run `sh deploy/desktop/install-linux.sh` to add a per-user application launcher with Open and Quit actions. You can also run `./openplayx-connector desktop` directly. GNOME may require an AppIndicator extension; an unavailable tray host produces an explanatory notice, and the web page and launcher Quit action remain available. Headless NAS/server deployments keep using `serve` or systemd without a desktop session or GTK. Use the install script's `--uninstall` option to remove desktop integration while preserving configuration and account binding.
+
+Local controls: `openplayx-connector desktop --action status|open|stop`, with optional `--config-dir DIR`. `--no-browser` keeps the tray without opening a page; `--no-tray` starts only the service, for the native macOS shell or explicit trayless operation.

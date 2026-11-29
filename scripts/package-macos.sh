@@ -23,11 +23,12 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 lipo -create "$work/amd64" "$work/arm64" -output "$app/Contents/MacOS/openplayx-connector"
 sdk="$(xcrun --sdk macosx --show-sdk-path)"
 for arch in x86_64 arm64; do
-  xcrun swiftc -O -sdk "$sdk" -target "$arch-apple-macosx12.0" "$root/deploy/desktop/Launcher.swift" -o "$work/launcher-$arch"
+  xcrun swiftc -O -swift-version 6 -strict-concurrency=complete -warnings-as-errors -sdk "$sdk" -target "$arch-apple-macosx12.0" "$root/deploy/desktop/Launcher.swift" -o "$work/launcher-$arch"
 done
 lipo -create "$work/launcher-x86_64" "$work/launcher-arm64" -output "$app/Contents/MacOS/Connector"
 chmod 0755 "$app/Contents/MacOS/openplayx-connector" "$app/Contents/MacOS/Connector"
 cp "$root/deploy/desktop/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
+cp "$root/deploy/desktop/status-icon.png" "$app/Contents/Resources/status-icon.png"
 cp "$root/COPYING" "$app/Contents/Resources/COPYING"
 cat > "$app/Contents/Resources/SOURCE.txt" <<SRC
 OpenPlayX Connector $version

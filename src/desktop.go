@@ -43,6 +43,8 @@ func cmdDesktop(args []string) error {
 	*directory = desktopConfigDir()
 	enrollment := flags.String("enroll", "", "import a pre-registration file")
 	platform := flags.Bool("platform", true, "use platform account mode")
+	action := flags.String("action", "", "desktop control: status, open, stop, startup-status, startup-enable, startup-disable")
+	noTray := flags.Bool("no-tray", false, "start only the background service (native macOS launcher owns its menu bar)")
 	noBrowser := flags.Bool("no-browser", false, "start in background without opening the browser")
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -51,13 +53,31 @@ func cmdDesktop(args []string) error {
 	if err != nil {
 		return err
 	}
+	if *action != "" {
+		return desktopAction(store, *action)
+	}
+	if err := launchDesktop(store, *enrollment, *platform, *noBrowser); err != nil {
+		return err
+	}
+	if *noTray {
+		return nil
+	}
+	unlock, err := lockFile(store.file(".tray-lock"), true)
+	if err != nil {
+		return nil
+	} // Reopening keeps the existing tray and transport.
+	defer unlock()
+	return runDesktopTray(store)
+}
+
+func launchDesktop(store *Store, enrollment string, platform, noBrowser bool) error {
 	unlock, lockErr := lockFile(store.file(".desktop-lock"), true)
 	if lockErr != nil {
-		if *enrollment != "" {
+		if enrollment != "" {
 			return errors.New("stop the running Connector before importing an enrollment file")
 		}
 		// A running instance owns the lock. Never start a second transport.
-		if *noBrowser {
+		if noBrowser {
 			return nil
 		}
 		return openDesktopRecord(store)
@@ -68,9 +88,9 @@ func cmdDesktop(args []string) error {
 	if err != nil {
 		return err
 	}
-	childArgs := []string{"serve", "--desktop-child", "--config-dir", store.dir, "--platform=" + strconv.FormatBool(*platform)}
-	if *enrollment != "" {
-		absolute, err := filepath.Abs(*enrollment)
+	childArgs := []string{"serve", "--desktop-child", "--config-dir", store.dir, "--platform=" + strconv.FormatBool(platform)}
+	if enrollment != "" {
+		absolute, err := filepath.Abs(enrollment)
 		if err != nil {
 			return err
 		}
@@ -90,7 +110,7 @@ func cmdDesktop(args []string) error {
 	_ = command.Process.Release()
 	for deadline := time.Now().Add(15 * time.Second); time.Now().Before(deadline); {
 		if exists(store.file("desktop.json")) {
-			if *noBrowser {
+			if noBrowser {
 				return nil
 			}
 			return openDesktopRecord(store)

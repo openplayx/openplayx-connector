@@ -48,7 +48,7 @@ Usage: %[1]s <command> [flags]
 
 Commands:
   managed          run a centrally managed Relay node
-  desktop          start in background and open the compact browser page
+  desktop          start the desktop tray/menu bar and browser manager
   serve            run the Web manager and the embedded sing-box/%[5]s (default)
   apply            apply the saved revision to the installed systemd service
   status           print saved/applied revision and component state

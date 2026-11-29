@@ -114,5 +114,15 @@
   "配置文件损坏或不可读，原文件已保留。": "The configuration file is corrupted or unreadable. The original file was kept.",
   "配置版本不支持，禁止覆盖原文件。": "Unsupported configuration version; the original file won’t be overwritten.",
   "非回环管理必须先设置管理员密码。": "Set an admin password before managing beyond loopback.",
-  "注册文件无效、已过期，或这台设备已绑定。请重新下载后再试。": "The registration file is invalid or expired, or this device is already linked. Download a new file and try again."
+  "注册文件无效、已过期，或这台设备已绑定。请重新下载后再试。": "The registration file is invalid or expired, or this device is already linked. Download a new file and try again.",
+  "传输服务已就绪": "Transport ready",
+  "尚未绑定账号": "Account not linked",
+  "正在绑定账号…": "Linking account…",
+  "正在连接…": "Connecting…",
+  "连接异常，请检查": "Connection needs attention",
+  "服务不可用": "Service unavailable",
+  "打开管理页面": "Open management page",
+  "登录时启动": "Start at login",
+  "查看日志": "Show logs",
+  "退出 Connector": "Quit Connector"
 }

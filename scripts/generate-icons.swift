@@ -37,7 +37,7 @@ while index < tokens.count {
 let cs = CGColorSpace(name: CGColorSpace.sRGB)!
 let teal = CGColor(colorSpace: cs, components: [36/255.0, 201/255.0, 174/255.0, 1])!
 let charcoal = CGColor(colorSpace: cs, components: [16/255.0, 17/255.0, 21/255.0, 1])!
-func png(_ size: Int, desktop: Bool) -> Data {
+func png(_ size: Int, desktop: Bool, foreground: Bool = false) -> Data {
     let context = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8,
         bytesPerRow: size * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     let edge = CGFloat(size)
@@ -51,7 +51,7 @@ func png(_ size: Int, desktop: Bool) -> Data {
     } else {
         context.scaleBy(x: edge / 1024, y: edge / 1024)
     }
-    context.setFillColor(charcoal); context.fill(CGRect(x: 0, y: 0, width: 1024, height: 1024))
+    if !foreground { context.setFillColor(charcoal); context.fill(CGRect(x: 0, y: 0, width: 1024, height: 1024)) }
     context.setFillColor(teal); context.addPath(path); context.fillPath()
     context.translateBy(x: 0, y: 1024); context.scaleBy(x: 1, y: -1)
     context.addPath(path); context.fillPath()
@@ -59,6 +59,11 @@ func png(_ size: Int, desktop: Bool) -> Data {
 }
 let desktop = root.appendingPathComponent("deploy/desktop")
 try png(1024, desktop: false).write(to: desktop.appendingPathComponent("app_icon.png"))
+try png(256, desktop: false).write(to: desktop.appendingPathComponent("linux-icon.png"))
+try png(64, desktop: false, foreground: true).write(to: desktop.appendingPathComponent("status-icon.png"))
+let native = root.appendingPathComponent("src/desktop-assets")
+try fm.createDirectory(at: native, withIntermediateDirectories: true)
+try png(64, desktop: false, foreground: true).write(to: native.appendingPathComponent("icon.png"))
 let web = root.appendingPathComponent("src/web")
 try svg.write(to: web.appendingPathComponent("connector-logo.svg"), atomically: true, encoding: .utf8)
 let icon = svg.replacingOccurrences(of: "<defs>", with: "<rect width=\"1024\" height=\"1024\" rx=\"180\" fill=\"#101115\"/><defs>")
@@ -87,4 +92,5 @@ for (size, frame) in zip(sizes, frames) {
 }
 for frame in frames { ico.append(frame) }
 try ico.write(to: desktop.appendingPathComponent("app_icon.ico"))
+try ico.write(to: native.appendingPathComponent("icon.ico"))
 print("Generated Bridge PNG, macOS ICNS, Windows ICO and web SVG assets.")

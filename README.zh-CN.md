@@ -176,3 +176,11 @@ Connector 发布的服务会自动出现在同账号 App 的来源页。用户�
 明确启用“让同账号设备优先通过局域网连接”后，同步局域网 HTTPS 地址和可信证书
 SHA-256 指纹；入口路径须与服务基础路径一致。指纹应从受信服务配置取得。
 此元数据不包含实际转发目标配置或媒体密码。SMB 当前仍仅远程，安全本地通道单独实施。
+
+## 桌面常驻入口（macOS / Windows / Linux）
+
+macOS 应用常驻顶部菜单栏，Windows 常驻系统托盘；支持 StatusNotifier/AppIndicator 的 Linux 桌面也提供托盘图标。菜单显示绑定与传输状态、版本，并提供打开管理页、查看日志、登录时启动和退出 Connector。关闭网页会保留后台服务；从菜单或网页退出会停止服务和常驻图标。重复打开不会创建第二个服务或托盘。登录时启动默认关闭，启用后不自动打开浏览器。
+
+Linux 解压对应架构的包后，运行 `sh deploy/desktop/install-linux.sh`，即可安装当前用户的应用菜单入口；菜单支持打开与退出。直接运行 `./openplayx-connector desktop` 也可启动桌面模式。GNOME 可能需要安装或启用 AppIndicator 扩展；没有托盘宿主时会给出提示，仍可使用网页和应用菜单的退出动作。无桌面的 NAS/服务器继续使用 `serve` 或 systemd，不依赖桌面会话或 GTK。卸载桌面入口使用同一脚本的 `--uninstall`，保留配置与账号绑定。
+
+本机控制命令：`openplayx-connector desktop --action status|open|stop`，可附加 `--config-dir DIR`。`--no-browser` 保留托盘但不打开网页；`--no-tray` 仅启动后台服务，供原生 macOS 外壳或显式无托盘运行使用。
