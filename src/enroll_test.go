@@ -39,10 +39,10 @@ func TestEnrollmentFileIsImportedRemovedAndClaimedWithoutPairingCode(t *testing.
 	token := "opxe_" + strings.Repeat("b", 43)
 	claims := 0
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/v1/relay/connector/bindings" {
+		if r.URL.Path == "/v1/remote-access/connector/bindings" {
 			t.Error("pre-registered Connector requested a pairing code")
 		}
-		if r.URL.Path == "/v1/relay/connector/bindings/claim" {
+		if r.URL.Path == "/v1/remote-access/connector/bindings/claim" {
 			claims++
 			var body obj
 			_ = json.NewDecoder(r.Body).Decode(&body)
@@ -50,10 +50,10 @@ func TestEnrollmentFileIsImportedRemovedAndClaimedWithoutPairingCode(t *testing.
 				t.Error("claim did not use the enrollment token")
 			}
 			w.WriteHeader(201)
-			json.NewEncoder(w).Encode(obj{"connector": obj{"connectorId": "connector_a", "userId": "user_a"}, "machineToken": "private-machine-token"})
+			json.NewEncoder(w).Encode(obj{"connector": obj{"connectorId": "connector_a", "accountId": "user_a"}, "machineToken": "private-machine-token"})
 			return
 		}
-		if r.URL.Path == "/v1/relay/connector/services" {
+		if r.URL.Path == "/v1/remote-access/connector/services" {
 			json.NewEncoder(w).Encode(obj{"items": []any{}, "revision": "1"})
 			return
 		}

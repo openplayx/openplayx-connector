@@ -93,7 +93,7 @@ func TestReportNodeTellsPlatformAndRetries(t *testing.T) {
 	var reports []string
 	fail := true
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/relay/connector/node" || r.Method != "PUT" || r.Header.Get("Authorization") != "Bearer machine" {
+		if r.URL.Path != "/v1/remote-access/connector/node" || r.Method != "PUT" || r.Header.Get("Authorization") != "Bearer machine" {
 			t.Error("unexpected report", r.Method, r.URL.Path)
 		}
 		var body obj

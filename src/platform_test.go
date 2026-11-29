@@ -14,7 +14,7 @@ import (
 func platformFixture() (obj, obj, []platformTarget) {
 	node := obj{"nodeId": "node_sydney", "name": "syd1", "host": "relay.example.com", "tlsServerName": "relay.example.com", "port": 443, "frpsControlPort": 7000}
 	target := platformTarget{ID: "local-key", ServiceID: "service_a", Name: "Jellyfin", Type: "jellyfin", Host: "127.0.0.1", Port: 18096}
-	profile := obj{"schemaVersion": 1, "revision": "1", "connectorId": "connector_a", "userId": "user_a", "credential": obj{"type": "vless", "uuid": "11111111-1111-4111-8111-111111111111"}, "frpCredential": obj{"kind": "connector_frp_auth", "value": strings.Repeat("secret", 8)}, "nodes": []any{node}, "services": []any{obj{"serviceId": "service_a", "connectorId": "connector_a", "remotePort": 18000}}}
+	profile := obj{"schemaVersion": 1, "revision": "1", "connectorId": "connector_a", "accountId": "user_a", "credential": obj{"type": "vless", "uuid": "11111111-1111-4111-8111-111111111111"}, "frpCredential": obj{"kind": "connector_frp_auth", "value": strings.Repeat("secret", 8)}, "nodes": []any{node}, "services": []any{obj{"serviceId": "service_a", "connectorId": "connector_a", "remotePort": 18000}}}
 	return profile, node, []platformTarget{target}
 }
 func TestPlatformPlanUsesVerifiedTLSAndOnlyOwnedServices(t *testing.T) {
@@ -62,18 +62,18 @@ func TestPlatformEnrollmentPersistenceIdempotentRegistrationAndSecretProjection(
 	var creates int
 	keys := map[string]bool{}
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/v1/relay/connector/bindings" {
+		if r.URL.Path == "/v1/remote-access/connector/bindings" {
 			json.NewEncoder(w).Encode(obj{"proof": "private-proof", "userCode": "ABCDEFGHJK"})
 			return
 		}
-		if r.URL.Path == "/v1/relay/connector/bindings/claim" {
-			json.NewEncoder(w).Encode(obj{"connector": obj{"connectorId": "connector_a", "userId": "user_a"}, "machineToken": "private-machine-token"})
+		if r.URL.Path == "/v1/remote-access/connector/bindings/claim" {
+			json.NewEncoder(w).Encode(obj{"connector": obj{"connectorId": "connector_a", "accountId": "user_a"}, "machineToken": "private-machine-token"})
 			return
 		}
 		if r.Header.Get("Authorization") != "Bearer private-machine-token" {
 			t.Error("incorrect machine identity")
 		}
-		if r.URL.Path == "/v1/relay/connector/services" && r.Method == "GET" {
+		if r.URL.Path == "/v1/remote-access/connector/services" && r.Method == "GET" {
 			items := []any{}
 			if creates > 0 {
 				items = append(items, obj{"serviceId": "service_a", "connectorId": "connector_a", "name": "Jellyfin", "type": "jellyfin", "status": "enabled"})
@@ -81,7 +81,7 @@ func TestPlatformEnrollmentPersistenceIdempotentRegistrationAndSecretProjection(
 			json.NewEncoder(w).Encode(obj{"items": items, "revision": "1"})
 			return
 		}
-		if r.URL.Path == "/v1/relay/connector/services" {
+		if r.URL.Path == "/v1/remote-access/connector/services" {
 			creates++
 			key := r.Header.Get("Idempotency-Key")
 			if key == "" {
@@ -387,7 +387,7 @@ func TestPlatformEmptyDesiredConfigurationRemovesOnlyOwnStaleCatalog(t *testing.
 			json.NewEncoder(w).Encode(obj{"items": []any{obj{"serviceId": "stale_service", "connectorId": "connector_a", "status": "enabled"}}, "revision": "7"})
 			return
 		}
-		if r.Method != "DELETE" || r.URL.Path != "/v1/relay/connector/services/stale_service" || r.Header.Get("If-Match") != "\"7\"" {
+		if r.Method != "DELETE" || r.URL.Path != "/v1/remote-access/connector/services/stale_service" || r.Header.Get("If-Match") != "\"7\"" {
 			t.Error("unsafe stale reconciliation")
 		}
 		deleted = true

@@ -108,7 +108,7 @@ func (p *connectorPlatform) requestAs(ctx context.Context, method, path, token s
 		data, _ := json.Marshal(body)
 		reader = bytes.NewReader(data)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, p.origin+"/v1/relay"+path, reader)
+	req, err := http.NewRequestWithContext(ctx, method, p.origin+"/v1/remote-access"+path, reader)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -441,7 +441,7 @@ func (p *connectorPlatform) sync(ctx context.Context) error {
 		connector, _ := result["connector"].(map[string]any)
 		p.state.MachineToken = stringValue(result["machineToken"])
 		p.state.ConnectorID = stringValue(connector["connectorId"])
-		p.state.UserID = stringValue(connector["userId"])
+		p.state.UserID = stringValue(connector["accountId"])
 		if p.state.MachineToken == "" || p.state.ConnectorID == "" {
 			return errors.New("invalid_connector_identity")
 		}
@@ -469,7 +469,7 @@ func (p *connectorPlatform) sync(ctx context.Context) error {
 		}
 		return err
 	}
-	if profile["connectorId"] != p.state.ConnectorID || profile["userId"] != p.state.UserID {
+	if profile["connectorId"] != p.state.ConnectorID || profile["accountId"] != p.state.UserID {
 		return errors.New("profile_identity_mismatch")
 	}
 	if version, ok := intValue(profile["schemaVersion"]); !ok || version != 1 {
