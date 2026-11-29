@@ -273,6 +273,10 @@ func checkPlan(plan *Plan) error {
 	if err != nil {
 		return fmt.Errorf("frpc verify: %w", err)
 	}
+	if common.Transport.TLS.TrustedCaFile == "@system" {
+		_, err := transport.NewClientTLSConfig("", "", "@system", common.Transport.TLS.ServerName)
+		return err
+	}
 	data, err := os.ReadFile(common.Transport.TLS.TrustedCaFile)
 	if err != nil || !x509.NewCertPool().AppendCertsFromPEM(data) {
 		return errors.New("frpc tls: trusted CA is not a PEM certificate")

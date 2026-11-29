@@ -109,7 +109,14 @@ func NewServerTLSConfig(certPath, keyPath, caPath string) (*tls.Config, error) {
 		base.Certificates = []tls.Certificate{*cert}
 	}
 
-	if caPath != "" {
+	if caPath == "@system" {
+		pool, err := x509.SystemCertPool()
+		if err != nil {
+			return nil, err
+		}
+		base.RootCAs = pool
+		base.InsecureSkipVerify = false
+	} else if caPath != "" {
 		pool, err := newCertPool(caPath)
 		if err != nil {
 			return nil, err
@@ -136,7 +143,14 @@ func NewClientTLSConfig(certPath, keyPath, caPath, serverName string) (*tls.Conf
 
 	base.ServerName = serverName
 
-	if caPath != "" {
+	if caPath == "@system" {
+		pool, err := x509.SystemCertPool()
+		if err != nil {
+			return nil, err
+		}
+		base.RootCAs = pool
+		base.InsecureSkipVerify = false
+	} else if caPath != "" {
 		pool, err := newCertPool(caPath)
 		if err != nil {
 			return nil, err

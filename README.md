@@ -24,23 +24,30 @@ on a VPS, so the app can reach them from outside.
 - **Web configuration**, opened directly by IP inside the home network, with
   admin login, draft validation, separate save and apply, backups and recovery.
 
-Automatic installation supports Linux amd64/arm64 with systemd; the real
-in-process link is also verified on macOS arm64. Vendor NAS systems, Windows
-services, Docker and other architectures are not verified, and a NAS GUI is not
-assumed to run the systemd installer. Devices without systemd can run
-`openplayx-connector serve` in the foreground.
+Connector supports Linux, macOS, FreeBSD and Windows. Linux provides systemd installation. Windows and macOS provide a background desktop mode with a compact browser page. Vendor NAS and Docker deployments are not separately verified. Windows cross-compilation passes; installation and full transport acceptance still require the Windows build node.
+
+## Desktop installation
+
+- **Windows:** run the per-user EXE installer, then open **OpenPlayX Connector** from the Start menu. No administrator rights are required. A portable ZIP is also available; extract it and run `OpenPlayX Connector.exe`. Desktop shortcuts and background startup at sign-in are optional; startup does not open a browser.
+- **macOS:** open the universal DMG, drag **OpenPlayX Connector.app** to Applications, then open it. One package supports Intel and Apple Silicon. CI uses the existing Developer ID bundle for signing and notarization when bound. A local build without signing material is an ad-hoc signed preview.
+- The compact page shows local connection state and shared services and links to the full manager. Closing the tab keeps Connector running. Reopen the app to return, or choose **Quit Connector** to stop it. Quit before updating or uninstalling.
+- Import a pre-registration JSON file directly on the compact page, or pair through the full manager.
+- Configuration remains separate: `%APPDATA%\openplayx-connector` on Windows and `~/Library/Application Support/openplayx-connector` on macOS. Uninstalling preserves it.
+
+CLI: `openplayx-connector desktop [--enroll FILE] [--config-dir DIR] [--no-browser]`. On Windows/macOS, no arguments selects desktop mode; explicit `serve` stays in the foreground. Linux still defaults to `serve`. Desktop management uses an automatically assigned loopback port to avoid interfering with an existing service. A private, one-use browser credential never enters HTTP URLs, logs or referrers. Reopening reuses the running desktop instance.
 
 ## Build
 
 Requires Go 1.24+. The Go sources, module files and the embedded web page
-(`src/web/`) are under `src/`; apart from `src/role.go`, `src/` is identical in
-the Relay and Connector repositories.
+(`src/web/`) are under `src/`. The network core follows the Relay design; Connector additionally provides the desktop entry point and compact page.
 
 The pages use the shared OpenPlayX UI kit in `src/web/ui/` (Basecoat plus the
 OpenPlayX theme). It is a synced copy of `ui/` in the `openplayx/web`
 repository; edit it there, not here. `go test` fails if the copy is modified.
 
 ```bash
+scripts/package-macos.sh               # universal DMG (macOS)
+# On Windows: scripts/package-windows.ps1 (Go + Inno Setup 6.3+)
 scripts/build.sh                       # dist/openplayx-connector-linux-{amd64,arm64} + SHA256SUMS
 (cd src && go test ./...)             # unit tests + in-process end-to-end tests
 ```

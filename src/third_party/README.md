@@ -11,3 +11,8 @@ policy publication and targeted proxy removal before ACK, without restarting
 frps or unrelated controls and streams. Keep these files identical in Home and
 Relay. The synchronized close/send paths address the previously observed upstream
 work-connection and health-notification channel races.
+
+Connector also supports an explicit `@system` client CA selector in
+`pkg/transport/tls.go`. It uses Go system certificate verification on macOS
+and Windows and never enables InsecureSkipVerify. An empty CA selector retains
+upstream behavior; Connector platform plans always supply an explicit selector.

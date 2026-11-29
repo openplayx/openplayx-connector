@@ -113,5 +113,6 @@
   "配置已修改，请重新加载后编辑。": "The configuration changed. Reload before editing.",
   "配置文件损坏或不可读，原文件已保留。": "The configuration file is corrupted or unreadable. The original file was kept.",
   "配置版本不支持，禁止覆盖原文件。": "Unsupported configuration version; the original file won’t be overwritten.",
-  "非回环管理必须先设置管理员密码。": "Set an admin password before managing beyond loopback."
+  "非回环管理必须先设置管理员密码。": "Set an admin password before managing beyond loopback.",
+  "注册文件无效、已过期，或这台设备已绑定。请重新下载后再试。": "The registration file is invalid or expired, or this device is already linked. Download a new file and try again."
 }

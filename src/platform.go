@@ -15,6 +15,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -553,6 +554,9 @@ func (p *connectorPlatform) applyProfile(profile obj) error {
 // frp skips certificate verification when trustedCaFile is empty. Always pass
 // an OS root bundle explicitly and fail closed when none is available.
 func platformCAFile() string {
+	if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
+		return "@system"
+	}
 	for _, path := range []string{"/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem", "/etc/pki/tls/certs/ca-bundle.crt", "/usr/local/share/certs/ca-root-nss.crt"} {
 		if info, err := os.Stat(path); err == nil && !info.IsDir() {
 			return path

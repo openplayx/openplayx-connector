@@ -18,10 +18,13 @@ import (
 	"time"
 )
 
-//go:embed web/index.html web/app.js web/style.css web/platform.html web/platform.js web/ui/vendor/basecoat/basecoat.cdn.min.css web/ui/opx-theme.css web/ui/opx-theme.js web/ui/opx-i18n.js
+//go:embed web/desktop.html web/desktop.js web/desktop.css web/index.html web/app.js web/style.css web/platform.html web/platform.js web/ui/vendor/basecoat/basecoat.cdn.min.css web/ui/opx-theme.css web/ui/opx-theme.js web/ui/opx-i18n.js
 var webAssets embed.FS
 
 var staticFiles = map[string][2]string{
+	"/desktop":     {"web/desktop.html", "text/html; charset=utf-8"},
+	"/desktop.js":  {"web/desktop.js", "text/javascript; charset=utf-8"},
+	"/desktop.css": {"web/desktop.css", "text/css; charset=utf-8"},
 	"/":            {"web/index.html", "text/html; charset=utf-8"},
 	"/platform.js": {"web/platform.js", "text/javascript; charset=utf-8"},
 	"/app.js":      {"web/app.js", "text/javascript; charset=utf-8"},
@@ -38,6 +41,7 @@ const contentSecurityPolicy = "default-src 'none'; script-src 'self'; style-src 
 // ManagerServer is the role-scoped configuration API. Connector permits
 // authenticated LAN access; Relay stays loopback unless HTTPS is configured.
 type ManagerServer struct {
+	desktop    *desktopLaunch
 	platform   *connectorPlatform
 	store      *Store
 	management obj
@@ -346,6 +350,12 @@ func (m *ManagerServer) handle(w http.ResponseWriter, r *http.Request, write boo
 		}
 	}
 	role := m.store.role
+	if write && path == "/api/desktop/open" {
+		return m.desktopOpen(w, r, data)
+	}
+	if write && path == "/api/desktop/login" {
+		return m.desktopLogin(w, r, data)
+	}
 	if write && path == "/api/login" {
 		token, csrf, err := m.admin.authenticate(data["password"], remoteHost(r.RemoteAddr))
 		if err != nil {
@@ -361,6 +371,9 @@ func (m *ManagerServer) handle(w http.ResponseWriter, r *http.Request, write boo
 	}
 	if write || r.Header.Get("X-OPX-Session-Activity") == "1" {
 		w.Header().Set("Set-Cookie", m.adminCookie(token))
+	}
+	if path == "/api/desktop" || strings.HasPrefix(path, "/api/desktop/") {
+		return m.desktopRequest(w, r, data)
 	}
 	if strings.HasPrefix(path, "/api/platform") {
 		return m.platformRequest(w, r, data)

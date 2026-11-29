@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -31,7 +32,12 @@ const (
 
 func binaryName() string { return "openplayx-" + role }
 
-func defaultConfigDir() string { return "/var/lib/openplayx-" + role }
+func defaultConfigDir() string {
+	if role == roleConnector && (runtime.GOOS == "windows" || runtime.GOOS == "darwin") {
+		return desktopConfigDir()
+	}
+	return "/var/lib/openplayx-" + role
+}
 
 func discardLogger() *log.Logger { return log.New(io.Discard, "", 0) }
 
@@ -42,6 +48,7 @@ Usage: %[1]s <command> [flags]
 
 Commands:
   managed          run a centrally managed Relay node
+  desktop          start in background and open the compact browser page
   serve            run the Web manager and the embedded sing-box/%[5]s (default)
   apply            apply the saved revision to the installed systemd service
   status           print saved/applied revision and component state
@@ -73,9 +80,12 @@ Pre-registration (file downloaded from https://openplayx.com/account/connectors)
 
 func main() {
 	log.SetFlags(log.LstdFlags)
-	syscall.Umask(0o077)
+	privateUmask()
 	args := os.Args[1:]
 	command := "serve"
+	if role == roleConnector && (runtime.GOOS == "windows" || runtime.GOOS == "darwin") && len(args) == 0 {
+		command = "desktop"
+	}
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		command, args = args[0], args[1:]
 	}
@@ -87,6 +97,8 @@ func main() {
 		} else {
 			err = cmdManaged(args)
 		}
+	case "desktop":
+		err = cmdDesktop(args)
 	case "serve":
 		err = cmdServe(args)
 	case "apply":
@@ -149,6 +161,7 @@ func openStore(directory string) (*Store, func(), error) {
 func cmdServe(args []string) error {
 	flags, directory := newFlags("serve")
 	platformMode := flags.Bool("platform", os.Getenv("OPENPLAYX_CONNECTOR_PLATFORM") == "1", "Connector: use platform account enrollment and service registration")
+	desktop := flags.Bool("desktop-child", false, "internal desktop background process")
 	enrollPath := flags.String("enroll", "", "Connector: import a pre-registration file from the account page (implies --platform)")
 	_ = flags.Parse(args)
 	if *enrollPath != "" {
@@ -165,6 +178,22 @@ func cmdServe(args []string) error {
 		if err = stageEnrollment(*enrollPath, store); err != nil {
 			return err
 		}
+	}
+	var desktopUnlock func()
+	if *desktop {
+		if role != roleConnector {
+			return errors.New("desktop mode is Connector only")
+		}
+		desktopUnlock, err = lockFile(store.file(".desktop-lock"), true)
+		if err != nil {
+			return fmt.Errorf("desktop instance already running: %w", err)
+		}
+		defer desktopUnlock()
+		releaseMarker, err := desktopInstallMarker()
+		if err != nil {
+			return err
+		}
+		defer releaseMarker()
 	}
 	management, err := func() (obj, error) {
 		cfg, err := store.load()
@@ -194,15 +223,26 @@ func cmdServe(args []string) error {
 		management["listen"] = "127.0.0.1"
 		fmt.Println("Configuration unavailable; using authenticated loopback recovery. Original files preserved.")
 	}
+	if *desktop {
+		management = cloneObj(management)
+		management["listen"] = "127.0.0.1"
+	}
 	runtime := NewRuntime(role)
+	defer runtime.Stop()
 	runtime.onChange = store.writeRuntimeState
 	store.controller = runtime
-	server, err := NewManagerServer(store, management, "")
+	address := ""
+	if *desktop {
+		address = "127.0.0.1:0"
+	}
+	server, err := NewManagerServer(store, management, address)
 	if err != nil {
 		return err
 	}
+	defer server.Close()
+
 	store.writeRuntimeState(nil, runtime.Components())
-	listenPort, _ := port(management["port"])
+	listenPort := server.port
 	fmt.Printf("OpenPlayX %s manager: %s://%s:%d\n", role, server.scheme, management["listen"], listenPort)
 	if role == roleConnector && (management["listen"] == "0.0.0.0" || management["listen"] == "::") {
 		fmt.Printf("LAN access: %s://<Connector LAN IP>:%d\n", server.scheme, listenPort)
@@ -228,6 +268,12 @@ func cmdServe(args []string) error {
 	}
 	var platformCancel context.CancelFunc
 	var platformDone chan struct{}
+	defer func() {
+		if platformCancel != nil {
+			platformCancel()
+			<-platformDone
+		}
+	}()
 	if *platformMode && role == roleConnector {
 		platform, err := newConnectorPlatform(store, runtime)
 		if err != nil {
@@ -241,20 +287,28 @@ func cmdServe(args []string) error {
 	} else {
 		go startApplied(store, runtime)
 	}
+	if *desktop {
+		if err := server.prepareDesktop(); err != nil {
+			return err
+		}
+		defer os.Remove(store.file("desktop.json"))
+	}
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, syscall.SIGINT, syscall.SIGTERM)
+	defer signal.Stop(signals)
+	servingDone := make(chan struct{})
+	defer close(servingDone)
 	go func() {
-		<-signals
+		select {
+		case <-signals:
+		case <-servingDone:
+			return
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		_ = server.Shutdown(ctx)
 	}()
 	err = server.Serve()
-	if platformCancel != nil {
-		platformCancel()
-		<-platformDone
-	}
-	_ = runtime.Stop()
 	return err
 }
 

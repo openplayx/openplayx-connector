@@ -12,6 +12,7 @@ mkdir -p "$root/dist"
 for target in "${targets[@]}"; do
   os="${target%/*}" arch="${target#*/}"
   output="$root/dist/${name}-${os}-${arch}"
+  [ "$os" = windows ] && output="${output}.exe"
   CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
     -ldflags "-s -w -X main.version=${version}" -o "$output" .
   echo "dist/${name}-${os}-${arch}"

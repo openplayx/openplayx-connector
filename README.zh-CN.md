@@ -13,15 +13,27 @@
 - **只转发明确配置的服务**：不开放整个家庭网段或 NAS 管理端口。
 - **Web 配置管理**：在家庭局域网内直接用 IP 打开，带管理员登录、草稿校验、保存/应用分离、备份与恢复。
 
-自动安装支持 Linux amd64/arm64 + systemd；macOS arm64 已完成进程内真实链路验证。未验证厂商 NAS、Windows 服务、Docker 或其他架构，不假定 NAS 的 GUI 可以直接执行 systemd 安装器；没有 systemd 的设备可以前台运行 `openplayx-connector serve`。
+支持 Linux、macOS、FreeBSD 和 Windows。Linux 提供 systemd 安装；macOS / Windows 提供后台运行并自动打开浏览器的桌面模式。厂商 NAS / Docker 尚未专门验收。Windows 已通过交叉编译，完整安装仍需在 Windows 实机验收，构建节点会运行 x64 链路与桌面鉴权测试。
+
+## 桌面安装（Windows / macOS）
+
+- **Windows**：运行安装器 EXE（当前用户安装，无需管理员权限），从开始菜单打开 **OpenPlayX Connector**。也提供免安装 ZIP，解压后打开 `OpenPlayX Connector.exe`。可在安装时选择创建桌面快捷方式或登录后自动启动；自动启动不会打开浏览器。
+- **macOS**：打开通用 DMG，将 **OpenPlayX Connector.app** 拖到“应用程序”，再打开应用；同一包支持 Intel 和 Apple Silicon。绑定 CI 的 Developer ID 资料时会签名并公证；本地无签名资料的构建仅为 ad-hoc 签名预览。
+- 启动后自动打开简洁页面，查看运行状态和共享服务，或进入完整管理页。关闭浏览器会继续后台运行；再次打开应用回到页面。停止时使用页面中的“退出 Connector”。升级或卸载前先退出。
+- 预注册时，直接在简洁页点击“导入注册文件”选择下载的 JSON，无需终端命令；也可在完整管理页通过配对码绑定。
+- 配置独立存放：Windows `%APPDATA%\openplayx-connector`；macOS `~/Library/Application Support/openplayx-connector`。卸载程序保留配置。
+
+桌面 CLI：`openplayx-connector desktop [--enroll FILE] [--config-dir DIR] [--no-browser]`。Windows/macOS 无参数启动等同桌面模式；显式 `serve` 保持前台运行。Linux 默认仍是 `serve`，不自动打开浏览器。桌面管理入口仅监听自动分配的回环端口，避免与已有服务冲突。一次性浏览器登录凭据通过私有状态传递，不进入 HTTP URL、日志或 Referer，重复启动不会创建第二个桌面实例。
 
 ## 构建
 
-需要 Go 1.24+。Go 源码、模块文件和内嵌的 Web 页面（`src/web/`）都在 `src/` 下；除 `src/role.go` 外，Relay 与 Connector 两个仓库的 `src/` 内容相同。
+需要 Go 1.24+。Go 源码、模块文件和内嵌的 Web 页面（`src/web/`）都在 `src/` 下；网络核心与 Relay 共享设计；桌面入口和简洁页由 Connector 提供。
 
 页面使用 `src/web/ui/` 中的 OpenPlayX 共享 UI 套件（Basecoat 加 OpenPlayX 主题）。它同步自 `openplayx/web` 仓库的 `ui/`，请在那里修改，不要直接改这里；副本被改动时 `go test` 会失败。
 
 ```bash
+scripts/package-macos.sh               # 通用 DMG（macOS）
+# Windows：scripts/package-windows.ps1（需要 Go 和 Inno Setup 6.3+）
 scripts/build.sh                       # dist/openplayx-connector-linux-{amd64,arm64} + SHA256SUMS
 (cd src && go test ./...)             # 单元测试 + 进程内端到端测试
 ```
