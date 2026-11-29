@@ -71,6 +71,15 @@ func TestDesktopSNILiveDBusProtocol(t *testing.T) {
 	if err = client.Object(target, sniMenuPath).Call(menuInterface+".GetLayout", 0, int32(0), int32(-1), []string{}).Store(&revision, &layout); err != nil {
 		t.Fatal(err)
 	}
+	var description string
+	if call := server.Object(server.Names()[0], sniPath).Call("org.freedesktop.DBus.Introspectable.Introspect", 0); call.Store(&description) != nil {
+		t.Fatal(call.Err)
+	}
+	for _, property := range []string{`name="IconPixmap"`, `name="Menu"`, `name="ToolTip"`} {
+		if !strings.Contains(description, property) {
+			t.Fatalf("missing introspection property %s", property)
+		}
+	}
 	if revision != 1 || len(layout.Children) != 8 {
 		t.Fatalf("bad remote layout: %+v", layout)
 	}

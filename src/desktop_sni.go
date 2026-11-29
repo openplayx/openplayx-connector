@@ -121,14 +121,20 @@ func (t *sniTray) export() error {
 	if err = t.conn.Export(t, sniMenuPath, menuInterface); err != nil {
 		return err
 	}
-	_, err = prop.Export(t.conn, sniMenuPath, map[string]map[string]*prop.Prop{menuInterface: {"Version": p(uint32(4)), "TextDirection": p("ltr"), "Status": p("normal"), "IconThemePath": p([]string{})}})
+	menuProps, err := prop.Export(t.conn, sniMenuPath, map[string]map[string]*prop.Prop{menuInterface: {"Version": p(uint32(4)), "TextDirection": p("ltr"), "Status": p("normal"), "IconThemePath": p([]string{})}})
 	if err != nil {
 		return err
 	}
 	for path, interfaces := range map[dbus.ObjectPath][]string{sniPath: {"org.kde.StatusNotifierItem", "org.freedesktop.StatusNotifierItem"}, sniMenuPath: {menuInterface}} {
 		node := &introspect.Node{Name: string(path), Interfaces: []introspect.Interface{prop.IntrospectData}}
 		for _, name := range interfaces {
-			node.Interfaces = append(node.Interfaces, introspect.Interface{Name: name, Methods: introspect.Methods(t)})
+			props := t.props
+			signals := []introspect.Signal{{Name: "NewToolTip"}}
+			if path == sniMenuPath {
+				props = menuProps
+				signals = []introspect.Signal{{Name: "LayoutUpdated", Args: []introspect.Arg{{Name: "revision", Type: "u"}, {Name: "parent", Type: "i"}}}}
+			}
+			node.Interfaces = append(node.Interfaces, introspect.Interface{Name: name, Methods: introspect.Methods(t), Properties: props.Introspection(name), Signals: signals})
 		}
 		if err = t.conn.Export(introspect.NewIntrospectable(node), path, "org.freedesktop.DBus.Introspectable"); err != nil {
 			return err
