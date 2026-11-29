@@ -18,17 +18,19 @@ import (
 	"time"
 )
 
-//go:embed web/desktop.html web/desktop.js web/desktop.css web/index.html web/app.js web/style.css web/platform.html web/platform.js web/ui/vendor/basecoat/basecoat.cdn.min.css web/ui/opx-theme.css web/ui/opx-theme.js web/ui/opx-i18n.js
+//go:embed web/connector-logo.svg web/connector-icon.svg web/desktop.html web/desktop.js web/desktop.css web/index.html web/app.js web/style.css web/platform.html web/platform.js web/ui/vendor/basecoat/basecoat.cdn.min.css web/ui/opx-theme.css web/ui/opx-theme.js web/ui/opx-i18n.js
 var webAssets embed.FS
 
 var staticFiles = map[string][2]string{
-	"/desktop":     {"web/desktop.html", "text/html; charset=utf-8"},
-	"/desktop.js":  {"web/desktop.js", "text/javascript; charset=utf-8"},
-	"/desktop.css": {"web/desktop.css", "text/css; charset=utf-8"},
-	"/":            {"web/index.html", "text/html; charset=utf-8"},
-	"/platform.js": {"web/platform.js", "text/javascript; charset=utf-8"},
-	"/app.js":      {"web/app.js", "text/javascript; charset=utf-8"},
-	"/style.css":   {"web/style.css", "text/css; charset=utf-8"},
+	"/connector-logo.svg": {"web/connector-logo.svg", "image/svg+xml"},
+	"/connector-icon.svg": {"web/connector-icon.svg", "image/svg+xml"},
+	"/desktop":            {"web/desktop.html", "text/html; charset=utf-8"},
+	"/desktop.js":         {"web/desktop.js", "text/javascript; charset=utf-8"},
+	"/desktop.css":        {"web/desktop.css", "text/css; charset=utf-8"},
+	"/":                   {"web/index.html", "text/html; charset=utf-8"},
+	"/platform.js":        {"web/platform.js", "text/javascript; charset=utf-8"},
+	"/app.js":             {"web/app.js", "text/javascript; charset=utf-8"},
+	"/style.css":          {"web/style.css", "text/css; charset=utf-8"},
 	// Shared OpenPlayX UI kit (Basecoat + theme), synced from openplayx/web ui/.
 	"/ui/basecoat.css":  {"web/ui/vendor/basecoat/basecoat.cdn.min.css", "text/css; charset=utf-8"},
 	"/ui/opx-theme.css": {"web/ui/opx-theme.css", "text/css; charset=utf-8"},

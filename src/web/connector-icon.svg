@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" rx="180" fill="#101115"/><defs><path id="bridge" d="M110 174 H344 Q353 174 360 181 L512 338 L664 181 Q671 174 680 174 H914 Q930 174 922 188 L758 388 Q750 398 734 398 H717 Q687 398 671 422 L649 466 Q641 482 620 482 H404 Q383 482 375 466 L353 422 Q337 398 307 398 H290 Q274 398 266 388 L102 188 Q94 174 110 174 Z"/></defs>
+  <g fill="#24C9AE"><use href="#bridge"/><use href="#bridge" transform="translate(0 1024) scale(1 -1)"/></g>
+</svg>
