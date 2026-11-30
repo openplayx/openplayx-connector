@@ -1,14 +1,18 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"image/png"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 func platformFixture() (obj, obj, []platformTarget) {
@@ -474,5 +478,31 @@ func TestPlatformUnbindRevokesIdentityAndPreservesLocalTargets(t *testing.T) {
 				t.Fatal("cannot pair again after unbinding", err)
 			}
 		})
+	}
+}
+
+func TestPlatformPairingQRIsLocalAndExpiresWithChallenge(t *testing.T) {
+	store, _ := NewStore(t.TempDir(), roleConnector)
+	p, _ := newConnectorPlatform(store, NewRuntime(roleConnector))
+	p.state.Proof = "private-proof"
+	p.state.Code = "ABCDEFGH23"
+	p.state.ExpiresAt = time.Now().Add(time.Minute)
+	view := p.view()
+	encoded := strings.TrimPrefix(stringValue(view["pairingQR"]), "data:image/png;base64,")
+	raw, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := png.Decode(bytes.NewReader(raw))
+	if err != nil || img.Bounds().Dx() != 256 || img.Bounds().Dy() != 256 {
+		t.Fatal("invalid pairing QR", err)
+	}
+	if strings.Contains(canonical(view), "private-proof") {
+		t.Fatal("machine proof exposed")
+	}
+	p.state.ExpiresAt = time.Now().Add(-time.Second)
+	expired := p.view()
+	if expired["pairingQR"] != nil || expired["userCode"] != nil {
+		t.Fatal("expired challenge still visible")
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -20,6 +21,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/skip2/go-qrcode"
 )
 
 type platformRegistration struct {
@@ -449,6 +452,10 @@ func (p *connectorPlatform) view() obj {
 	if p.state.Proof != "" && time.Now().Before(p.state.ExpiresAt) {
 		result["userCode"] = p.state.Code
 		if p.state.Code != "" {
+			payload := "openplayx://connector-bind?v=1&code=" + url.QueryEscape(p.state.Code)
+			if png, err := qrcode.Encode(payload, qrcode.Medium, 256); err == nil {
+				result["pairingQR"] = "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)
+			}
 			result["approvalURL"] = "https://openplayx.com/account/connector#code=" + p.state.Code
 		}
 		if p.state.Enrollment != "" {

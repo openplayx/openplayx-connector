@@ -261,3 +261,7 @@ Joining a Space now automatically authorizes that device to use the Space’s ma
 In the local manager, open Settings → Platform account and choose **Unbind Connector**. After confirmation, the Connector revokes its cloud credentials and published services, stops its local Relay transport, and clears the binding and node cache. Local service addresses, names, and enabled states are kept and published under a new identity after you approve another pairing. Remote playback through this Connector is interrupted; NAS files and SMB accounts are unaffected.
 
 Deploy support for `POST /v1/remote-access/connector/unbind` in the control API before upgrading the Connector. Network errors and unsupported endpoints leave the binding intact and report failure. A 401 permits local cleanup when a previous successful revocation response was lost.
+
+## Pair with an anonymous Space
+
+Create a pairing code in the Connector manager. In the mobile app, open Settings → Sync space → Bind a Connector and scan the webpage QR code or enter its ten-character code. The app looks up the Connector name and asks a Space administrator to confirm the target Space and pairing code. The Connector then claims its machine identity and publishes local services automatically. No email is required. The QR contains only the short-lived approval code, never machine proof, sessions, or recovery keys. Space members cannot approve bindings; the email confirmation link remains an alternative.

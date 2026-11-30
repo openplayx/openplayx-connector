@@ -148,7 +148,7 @@
   },
   "platform": {
     "addService": "新增服务并同步",
-    "approve": "到平台确认绑定",
+    "approve": "改用邮箱账号确认",
     "badRange": "端口范围需在 1–65535 之间，且起始不大于结束。",
     "bindTitle": "平台账号绑定",
     "bound": "已绑定 · {id}",
@@ -273,7 +273,9 @@
     "unbind": "解绑 Connector",
     "unbindHint": "解绑后远程访问会停止。本地服务地址会保留，方便重新绑定。",
     "confirmUnbind": "确定解绑这个 Connector？通过它进行的远程播放将中断，云端凭据和已发布服务将被撤销。本地服务配置会保留，在你批准新的绑定后重新发布。",
-    "unboundDone": "Connector 已解绑，可以生成新的配对码。"
+    "unboundDone": "Connector 已解绑，可以生成新的配对码。",
+    "spacePairingHint": "在手机 App 打开「同步空间 → 绑定 Connector」，扫描此二维码或输入配对码，无需邮箱账号。",
+    "pairingQRAlt": "Connector 绑定二维码"
   },
   "relay": {
     "addRange": "添加端口范围",

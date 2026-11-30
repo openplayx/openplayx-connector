@@ -148,7 +148,7 @@
   },
   "platform": {
     "addService": "Add service and sync",
-    "approve": "Confirm on the platform",
+    "approve": "Use an email account instead",
     "badRange": "Ports must be 1–65535 with the start not above the end.",
     "bindTitle": "Platform account",
     "bound": "Bound · {id}",
@@ -273,7 +273,9 @@
     "unbind": "Unbind Connector",
     "unbindHint": "Unbinding stops remote access. Local service addresses are kept for the next binding.",
     "confirmUnbind": "Unbind this Connector? Remote playback through it will stop. Cloud credentials and published services will be revoked. Local service settings will be kept and published again after you approve a new binding.",
-    "unboundDone": "Connector unbound. You can now create a new pairing code."
+    "unboundDone": "Connector unbound. You can now create a new pairing code.",
+    "spacePairingHint": "In the app, open Sync space → Bind a Connector, then scan this QR code or enter the pairing code. No email account is needed.",
+    "pairingQRAlt": "Connector pairing QR code"
   },
   "relay": {
     "addRange": "Add port range",

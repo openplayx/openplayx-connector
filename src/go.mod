@@ -6,8 +6,9 @@ require (
 	github.com/fatedier/frp v0.65.0
 	github.com/godbus/dbus/v5 v5.1.1-0.20230522191255-76236955d466
 	github.com/sagernet/sing v0.7.13
-	github.com/sagernet/sing-vmess v0.2.7
 	github.com/sagernet/sing-box v1.12.12
+	github.com/sagernet/sing-vmess v0.2.7
+	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	golang.org/x/crypto v0.41.0
 )
 
