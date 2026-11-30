@@ -269,7 +269,11 @@
     "sourceLocalPrivacy": "启用后，会向同账号设备同步此局域网入口地址和证书身份；不上传转发目标配置和媒体密码。",
     "sourceLocalUrl": "局域网 HTTPS 地址",
     "sourceLocalPin": "可信证书 SHA-256 指纹",
-    "sourceSmbRemote": "SMB 当前使用远程连接；安全局域网通道将单独提供。"
+    "sourceSmbRemote": "SMB 当前使用远程连接；安全局域网通道将单独提供。",
+    "unbind": "解绑 Connector",
+    "unbindHint": "解绑后远程访问会停止。本地服务地址会保留，方便重新绑定。",
+    "confirmUnbind": "确定解绑这个 Connector？通过它进行的远程播放将中断，云端凭据和已发布服务将被撤销。本地服务配置会保留，在你批准新的绑定后重新发布。",
+    "unboundDone": "Connector 已解绑，可以生成新的配对码。"
   },
   "relay": {
     "addRange": "添加端口范围",

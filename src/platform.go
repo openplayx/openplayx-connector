@@ -171,6 +171,43 @@ func (p *connectorPlatform) begin(ctx context.Context, name string) error {
 	p.state.ExpiresAt = time.Now().Add(10 * time.Minute)
 	return p.save()
 }
+
+// Serialize with sync so an in-flight profile cannot restore the old binding.
+func (p *connectorPlatform) unbind(ctx context.Context) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.state.MachineToken != "" {
+		_, status, err := p.request(ctx, "/connector/unbind", p.state.MachineToken, obj{}, "")
+		// A lost successful response can be retried after the token was revoked.
+		if err != nil && status != http.StatusUnauthorized {
+			return err
+		}
+	}
+	if err := p.runtime.Stop(); err != nil {
+		return err
+	}
+	previous := p.state
+	targets := []platformTarget{}
+	for _, target := range previous.Targets {
+		if target.Deleted {
+			continue
+		}
+		target.ID = tokenURLSafe(16)
+		target.ServiceID, target.Synced, target.Generation, target.Registration = "", false, 0, nil
+		targets = append(targets, target)
+	}
+	p.state = platformState{Schema: 1, Targets: targets}
+	if err := p.save(); err != nil {
+		p.state = previous
+		return err
+	}
+	p.profile = nil
+	p.baseHash, p.planHash, p.fault = "", "", ""
+	p.health = nil
+	p.lastSync, p.lastProbe, p.reportedAt = time.Time{}, time.Time{}, time.Time{}
+	p.reportedNode, p.reportFault = "", ""
+	return nil
+}
 func platformHost(value string) bool {
 	if value == "localhost" {
 		return true
@@ -678,6 +715,11 @@ func (m *ManagerServer) platformRequest(w http.ResponseWriter, r *http.Request, 
 	case r.Method == "GET" && r.RequestURI == "/api/platform":
 	case r.Method == "POST" && r.RequestURI == "/api/platform/bind":
 		err = p.begin(r.Context(), stringValue(data["name"]))
+	case r.Method == "POST" && r.RequestURI == "/api/platform/unbind":
+		if confirmed, _ := data["confirm"].(bool); !confirmed {
+			return cfgErr("confirmationRequired", "请确认解绑后再继续。", 400)
+		}
+		err = p.unbind(r.Context())
 	case r.Method == "POST" && r.RequestURI == "/api/platform/services":
 		number, ok := intValue(data["port"])
 		if !ok {

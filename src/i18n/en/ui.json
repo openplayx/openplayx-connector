@@ -269,7 +269,11 @@
     "sourceLocalPrivacy": "Opting in syncs this LAN entry address and certificate identity to your account devices. Forwarding targets and media passwords are not uploaded.",
     "sourceLocalUrl": "LAN HTTPS URL",
     "sourceLocalPin": "Trusted certificate SHA-256",
-    "sourceSmbRemote": "SMB currently uses remote access; secure LAN transport will be supported separately."
+    "sourceSmbRemote": "SMB currently uses remote access; secure LAN transport will be supported separately.",
+    "unbind": "Unbind Connector",
+    "unbindHint": "Unbinding stops remote access. Local service addresses are kept for the next binding.",
+    "confirmUnbind": "Unbind this Connector? Remote playback through it will stop. Cloud credentials and published services will be revoked. Local service settings will be kept and published again after you approve a new binding.",
+    "unboundDone": "Connector unbound. You can now create a new pairing code."
   },
   "relay": {
     "addRange": "Add port range",

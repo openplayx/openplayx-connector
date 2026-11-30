@@ -169,16 +169,25 @@ func TestPlatformManagerUsesExistingAuthCSRFAndKeepsStatePrivate(t *testing.T) {
 	if status, _, _ := c.request("GET", "/api/platform", nil, nil); status != 401 {
 		t.Fatal("anonymous access", status)
 	}
+	if status, _, _ := c.request("POST", "/api/platform/unbind", obj{"confirm": true}, nil); status != 401 {
+		t.Fatal("anonymous unbind", status)
+	}
 	bootstrap, _ := os.ReadFile(s.file("bootstrap-token"))
 	status, data, response := c.request("POST", "/api/login", obj{"password": strings.TrimSpace(string(bootstrap))}, nil)
 	if status != 200 {
 		t.Fatal(status)
 	}
 	c.cookie = strings.Split(response.Header.Get("Set-Cookie"), ";")[0]
+	if status, _, _ := c.request("POST", "/api/platform/unbind", obj{"confirm": true}, nil); status != 403 {
+		t.Fatal("unbind without CSRF", status)
+	}
 	if status, _, _ := c.request("POST", "/api/platform/services", obj{"name": "SMB", "type": "smb", "host": "127.0.0.1", "port": 445}, nil); status != 403 {
 		t.Fatal("missing CSRF allowed")
 	}
 	c.csrf = stringValue(data["csrfToken"])
+	if status, _, _ := c.request("POST", "/api/platform/unbind", obj{}, nil); status != 400 {
+		t.Fatal("unbind without confirmation", status)
+	}
 	status, data, _ = c.request("GET", "/api/platform", nil, nil)
 	if status != 200 || strings.Contains(canonical(data), "private-machine") || strings.Contains(canonical(data), "private-proof") {
 		t.Fatal("secret exposure")
@@ -402,5 +411,68 @@ func TestPlatformEmptyDesiredConfigurationRemovesOnlyOwnStaleCatalog(t *testing.
 	}
 	if !deleted {
 		t.Fatal("stale service remained published")
+	}
+}
+
+func TestPlatformUnbindRevokesIdentityAndPreservesLocalTargets(t *testing.T) {
+	for _, status := range []int{202, 401, 503} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			store, _ := NewStore(t.TempDir(), roleConnector)
+			p, _ := newConnectorPlatform(store, NewRuntime(roleConnector))
+			p.state = platformState{Schema: 1, MachineToken: "old-token", ConnectorID: "old-connector", UserID: "old-owner", HighestRevision: "99", Targets: []platformTarget{
+				{ID: "old-id", ServiceID: "old-service", Name: "SMB", Type: "smb", Host: "192.168.1.10", Port: 445, Synced: true, Generation: 3, Registration: &platformRegistration{Name: "SMB"}},
+				{ID: "deleted", Deleted: true},
+			}}
+			p.profile = obj{"nodes": []any{obj{"nodeId": "old-node"}}}
+			if err := p.save(); err != nil {
+				t.Fatal(err)
+			}
+			mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/v1/remote-access/connector/bindings" {
+					if r.Header.Get("Authorization") != "" {
+						t.Error("old token reused for new pairing")
+					}
+					json.NewEncoder(w).Encode(obj{"proof": "new-proof", "userCode": "NEWPAIRING"})
+					return
+				}
+				if r.Method != "POST" || r.URL.Path != "/v1/remote-access/connector/unbind" || r.Header.Get("Authorization") != "Bearer old-token" {
+					t.Error("wrong unbind request")
+				}
+				w.WriteHeader(status)
+				io.WriteString(w, `{}`)
+			}))
+			defer mock.Close()
+			p.origin = mock.URL
+			err := p.unbind(context.Background())
+			if status == 503 {
+				if err == nil || p.state.MachineToken != "old-token" {
+					t.Fatal("failed revocation discarded binding", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p.state.MachineToken != "" || p.state.ConnectorID != "" || p.state.UserID != "" || p.state.HighestRevision != "" || p.profile != nil {
+				t.Fatal("old identity retained")
+			}
+			if len(p.state.Targets) != 1 {
+				t.Fatal("wrong retained targets")
+			}
+			target := p.state.Targets[0]
+			if target.Host != "192.168.1.10" || target.Port != 445 || target.ID == "old-id" || target.ServiceID != "" || target.Synced || target.Registration != nil || target.Generation != 0 {
+				t.Fatal("unsafe retained target", target)
+			}
+			reloaded, err := newConnectorPlatform(store, NewRuntime(roleConnector))
+			if err != nil || reloaded.state.MachineToken != "" || len(reloaded.state.Targets) != 1 {
+				t.Fatal("unbind not durable", err)
+			}
+			if err := p.unbind(context.Background()); err != nil {
+				t.Fatal("local retry failed", err)
+			}
+			if err := p.begin(context.Background(), "New binding"); err != nil || p.state.Code != "NEWPAIRING" {
+				t.Fatal("cannot pair again after unbinding", err)
+			}
+		})
 	}
 }

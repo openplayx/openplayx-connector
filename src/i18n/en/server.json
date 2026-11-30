@@ -124,5 +124,6 @@
   "打开管理页面": "Open management page",
   "登录时启动": "Start at login",
   "查看日志": "Show logs",
-  "退出 Connector": "Quit Connector"
+  "退出 Connector": "Quit Connector",
+  "请确认解绑后再继续。": "Confirm unbinding before continuing."
 }

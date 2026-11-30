@@ -255,3 +255,9 @@ Local controls: `openplayx-connector desktop --action status|open|stop`, with op
 ## Space access
 
 Joining a Space now automatically authorizes that device to use the Space’s managed Relay media services. Devices have separate credentials; revocation withdraws sync and network access together. Space administrators manage pairing and Connectors. Existing account-owned services require an explicit, confirmed migration. Deploy the updated Relay and Connector before the API and App; Space node policies use schema version 2, while legacy account policies remain version 1. Custom imported connections remain separate.
+
+## Unbind and pair again
+
+In the local manager, open Settings → Platform account and choose **Unbind Connector**. After confirmation, the Connector revokes its cloud credentials and published services, stops its local Relay transport, and clears the binding and node cache. Local service addresses, names, and enabled states are kept and published under a new identity after you approve another pairing. Remote playback through this Connector is interrupted; NAS files and SMB accounts are unaffected.
+
+Deploy support for `POST /v1/remote-access/connector/unbind` in the control API before upgrading the Connector. Network errors and unsupported endpoints leave the binding intact and report failure. A 401 permits local cleanup when a previous successful revocation response was lost.
