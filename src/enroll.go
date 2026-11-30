@@ -48,6 +48,9 @@ func parseEnrollment(raw []byte, origin string, at time.Time) (connectorEnrollme
 	if e.API != "" && strings.TrimRight(e.API, "/") != origin {
 		return e, errors.New("enrollment_origin_mismatch")
 	}
+	if origin == platformTestOrigin && e.API == "" {
+		return e, errors.New("enrollment_origin_required")
+	}
 	e.Name = strings.TrimSpace(e.Name)
 	if !enrollmentTokenPattern.MatchString(e.Token) || e.Name == "" || len(e.Name) > 128 || e.ExpiresAt.IsZero() {
 		return e, errors.New("invalid_enrollment")
@@ -102,6 +105,10 @@ func (p *connectorPlatform) pickupEnrollment() {
 // A Connector that is already bound ignores the file, so re-running the same
 // command after the token expired still starts the service.
 func stageEnrollment(source string, store *Store) error {
+	environment, err := selectedPlatformEnvironment(store)
+	if err != nil {
+		return err
+	}
 	if platformBound(store) {
 		fmt.Println("Connector is already bound to a platform account; --enroll ignored.")
 		return nil
@@ -110,17 +117,18 @@ func stageEnrollment(source string, store *Store) error {
 	if err != nil {
 		return fmt.Errorf("read enrollment file: %w", err)
 	}
-	if _, err = parseEnrollment(raw, platformOrigin, time.Now()); err != nil {
+	origin, _ := platformEnvironmentOrigin(environment)
+	if _, err = parseEnrollment(raw, origin, time.Now()); err != nil {
 		return err
 	}
 	return os.WriteFile(store.file(enrollmentFile), raw, 0o600)
 }
 
 func platformBound(store *Store) bool {
-	raw, err := os.ReadFile(store.file("platform.json"))
+	environment, err := selectedPlatformEnvironment(store)
 	if err != nil {
 		return false
 	}
-	var state platformState
-	return json.Unmarshal(raw, &state) == nil && state.MachineToken != ""
+	state, _, err := loadPlatformState(store, environment)
+	return err == nil && state.MachineToken != ""
 }

@@ -265,3 +265,13 @@ Deploy support for `POST /v1/remote-access/connector/unbind` in the control API 
 ## Pair with an anonymous Space
 
 Create a pairing code in the Connector manager. In the mobile app, open Settings → Sync space → Bind a Connector and scan the webpage QR code or enter its ten-character code. The app looks up the Connector name and asks a Space administrator to confirm the target Space and pairing code. The Connector then claims its machine identity and publishes local services automatically. No email is required. The QR contains only the short-lived approval code, never machine proof, sessions, or recovery keys. Space members cannot approve bindings; the email confirmation link remains an alternative.
+
+## Production and developer test environments
+
+In the local manager, open Settings → Server environment and choose Production (`https://api.openplayx.com`) or Developer test environment (`https://api-local.openplayx.com`). Switching stops the current local Relay transport and takes effect immediately. The local manager password stays the same. The previous cloud binding is retained and restored when switching back.
+
+Legacy `platform.json` remains the production profile; `platform-test.json` stores the test profile and `platform-environment.json` stores the selection. Credentials, ownership, registrations, nodes and revision counters are isolated. The first visit to another environment copies only local service settings as unbound drafts with fresh local IDs. Tokens, pending proofs and cloud service IDs are never copied. Services publish after approval of that environment’s own Space binding.
+
+For test pairing, select the api-local server in the app and restart as prompted, then scan with an administrator of the test Space. The QR contains only an approval code and never changes the app environment. Production email approvals are hidden in test mode. Test enrollment files must explicitly name the test API; production and origin-less legacy enrollment files are refused. Unbinding affects only the active environment.
+
+Browser writes include their observed environment; a stale tab cannot unbind or modify services after another tab switches environments. Refresh before continuing.

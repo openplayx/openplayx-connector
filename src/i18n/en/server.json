@@ -125,5 +125,7 @@
   "登录时启动": "Start at login",
   "查看日志": "Show logs",
   "退出 Connector": "Quit Connector",
-  "请确认解绑后再继续。": "Confirm unbinding before continuing."
+  "请确认解绑后再继续。": "Confirm unbinding before continuing.",
+  "请确认切换环境后再继续。": "Confirm switching environments before continuing.",
+  "环境已变化，请刷新后重试。": "The environment changed. Refresh before trying again."
 }

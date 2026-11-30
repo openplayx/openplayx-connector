@@ -176,12 +176,18 @@ func TestPlatformManagerUsesExistingAuthCSRFAndKeepsStatePrivate(t *testing.T) {
 	if status, _, _ := c.request("POST", "/api/platform/unbind", obj{"confirm": true}, nil); status != 401 {
 		t.Fatal("anonymous unbind", status)
 	}
+	if status, _, _ := c.request("POST", "/api/platform/environment", obj{"environment": "test", "confirm": true}, nil); status != 401 {
+		t.Fatal("anonymous environment switch", status)
+	}
 	bootstrap, _ := os.ReadFile(s.file("bootstrap-token"))
 	status, data, response := c.request("POST", "/api/login", obj{"password": strings.TrimSpace(string(bootstrap))}, nil)
 	if status != 200 {
 		t.Fatal(status)
 	}
 	c.cookie = strings.Split(response.Header.Get("Set-Cookie"), ";")[0]
+	if status, _, _ := c.request("POST", "/api/platform/environment", obj{"environment": "test", "confirm": true}, nil); status != 403 {
+		t.Fatal("environment switch without CSRF", status)
+	}
 	if status, _, _ := c.request("POST", "/api/platform/unbind", obj{"confirm": true}, nil); status != 403 {
 		t.Fatal("unbind without CSRF", status)
 	}
@@ -189,6 +195,9 @@ func TestPlatformManagerUsesExistingAuthCSRFAndKeepsStatePrivate(t *testing.T) {
 		t.Fatal("missing CSRF allowed")
 	}
 	c.csrf = stringValue(data["csrfToken"])
+	if status, _, _ := c.request("POST", "/api/platform/environment", obj{"environment": "test"}, nil); status != 400 {
+		t.Fatal("environment switch without confirmation", status)
+	}
 	if status, _, _ := c.request("POST", "/api/platform/unbind", obj{}, nil); status != 400 {
 		t.Fatal("unbind without confirmation", status)
 	}
@@ -201,6 +210,15 @@ func TestPlatformManagerUsesExistingAuthCSRFAndKeepsStatePrivate(t *testing.T) {
 	}
 	if status, _, _ := c.request("POST", "/api/platform/services", obj{"name": "SMB", "type": "smb", "host": "127.0.0.1", "port": 445}, nil); status != 200 {
 		t.Fatal("service rejected", status)
+	}
+	if status, data, _ := c.request("POST", "/api/platform/environment", obj{"environment": "test", "confirm": true}, nil); status != 200 || data["environment"] != "test" || data["bound"] != false {
+		t.Fatal("environment switch failed", status, data)
+	}
+	if status, _, _ := c.request("POST", "/api/platform/unbind", obj{"confirm": true}, nil); status != 409 {
+		t.Fatal("stale production page mutated test environment", status)
+	}
+	if status, data, _ := c.request("POST", "/api/platform/environment", obj{"environment": "production", "confirm": true}, map[string]string{"X-OPX-Platform-Environment": "test"}); status != 200 || data["bound"] != true {
+		t.Fatal("test page could not restore production", status, data)
 	}
 }
 

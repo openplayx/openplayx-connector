@@ -46,6 +46,7 @@ type platformTarget struct {
 	Port             int                   `json:"port"`
 }
 type platformState struct {
+	Environment     string           `json:"environment,omitempty"`
 	HighestRevision string           `json:"highestRevision,omitempty"`
 	Schema          int              `json:"schemaVersion"`
 	MachineToken    string           `json:"machineToken,omitempty"`
@@ -60,17 +61,19 @@ type platformState struct {
 	Targets         []platformTarget `json:"targets"`
 }
 type connectorPlatform struct {
-	mu       sync.Mutex
-	store    *Store
-	runtime  *Runtime
-	state    platformState
-	profile  obj
-	client   *http.Client
-	origin   string
-	baseHash string
-	planHash string
-	fault    string
-	lastSync time.Time
+	operationMu sync.Mutex
+	environment string
+	mu          sync.Mutex
+	store       *Store
+	runtime     *Runtime
+	state       platformState
+	profile     obj
+	client      *http.Client
+	origin      string
+	baseHash    string
+	planHash    string
+	fault       string
+	lastSync    time.Time
 	// Node selection (node_select.go).
 	probe        func(context.Context, string, int) (time.Duration, error)
 	health       map[string]*nodeHealth
@@ -83,22 +86,23 @@ type connectorPlatform struct {
 const platformOrigin = "https://api.openplayx.com"
 
 func newConnectorPlatform(s *Store, r *Runtime) (*connectorPlatform, error) {
-	p := &connectorPlatform{store: s, runtime: r, origin: platformOrigin, client: &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, probe: probeTCP}
-	p.state.Schema = 1
-	if exists(s.file("platform.json")) {
-		raw, err := readJSON(s.file("platform.json"))
-		if err != nil {
-			return nil, errors.New("platform state cannot be read")
-		}
-		data, _ := json.Marshal(raw)
-		if json.Unmarshal(data, &p.state) != nil || p.state.Schema != 1 {
-			return nil, errors.New("unsupported platform state")
-		}
+	environment, err := selectedPlatformEnvironment(s)
+	if err != nil {
+		return nil, err
 	}
+	origin, _ := platformEnvironmentOrigin(environment)
+	state, _, err := loadPlatformState(s, environment)
+	if err != nil {
+		return nil, err
+	}
+	p := &connectorPlatform{environment: environment, state: state, store: s, runtime: r, origin: origin, client: &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, probe: probeTCP}
 	p.pickupEnrollment()
 	return p, nil
 }
-func (p *connectorPlatform) save() error { return atomicWrite(p.store.file("platform.json"), p.state) }
+func (p *connectorPlatform) save() error {
+	p.state.Environment = p.environment
+	return atomicWrite(p.store.file(platformStateFile(p.environment)), p.state)
+}
 func (p *connectorPlatform) request(ctx context.Context, path, token string, body any, key string) (obj, int, error) {
 	method := "GET"
 	if body != nil {
@@ -190,25 +194,13 @@ func (p *connectorPlatform) unbind(ctx context.Context) error {
 		return err
 	}
 	previous := p.state
-	targets := []platformTarget{}
-	for _, target := range previous.Targets {
-		if target.Deleted {
-			continue
-		}
-		target.ID = tokenURLSafe(16)
-		target.ServiceID, target.Synced, target.Generation, target.Registration = "", false, 0, nil
-		targets = append(targets, target)
-	}
+	targets := unboundPlatformTargets(previous.Targets)
 	p.state = platformState{Schema: 1, Targets: targets}
 	if err := p.save(); err != nil {
 		p.state = previous
 		return err
 	}
-	p.profile = nil
-	p.baseHash, p.planHash, p.fault = "", "", ""
-	p.health = nil
-	p.lastSync, p.lastProbe, p.reportedAt = time.Time{}, time.Time{}, time.Time{}
-	p.reportedNode, p.reportFault = "", ""
+	p.resetPlatformRuntime()
 	return nil
 }
 func platformHost(value string) bool {
@@ -448,7 +440,7 @@ func (p *connectorPlatform) view() obj {
 	if p.profile != nil {
 		nodes, _ = p.profile["nodes"].([]any)
 	}
-	result := obj{"bound": p.state.MachineToken != "", "connectorId": p.state.ConnectorID, "nodeId": p.state.NodeID, "nodes": nodes, "services": p.state.Targets, "error": p.fault, "components": p.runtime.Components(), "version": version, "lastSync": p.lastSync, "nodeHealth": p.nodeLatencies(), "reportedNodeId": p.reportedNode, "reportError": p.reportFault}
+	result := obj{"environment": p.environment, "apiOrigin": p.origin, "bound": p.state.MachineToken != "", "connectorId": p.state.ConnectorID, "nodeId": p.state.NodeID, "nodes": nodes, "services": p.state.Targets, "error": p.fault, "components": p.runtime.Components(), "version": version, "lastSync": p.lastSync, "nodeHealth": p.nodeLatencies(), "reportedNodeId": p.reportedNode, "reportError": p.reportFault}
 	if p.state.Proof != "" && time.Now().Before(p.state.ExpiresAt) {
 		result["userCode"] = p.state.Code
 		if p.state.Code != "" {
@@ -456,7 +448,9 @@ func (p *connectorPlatform) view() obj {
 			if png, err := qrcode.Encode(payload, qrcode.Medium, 256); err == nil {
 				result["pairingQR"] = "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)
 			}
-			result["approvalURL"] = "https://openplayx.com/account/connector#code=" + p.state.Code
+			if p.environment == platformProduction {
+				result["approvalURL"] = "https://openplayx.com/account/connector#code=" + p.state.Code
+			}
 		}
 		if p.state.Enrollment != "" {
 			result["enrollmentName"] = p.state.Enrollment
@@ -697,6 +691,22 @@ func (m *ManagerServer) platformRequest(w http.ResponseWriter, r *http.Request, 
 	if p == nil {
 		return cfgErr("notFound", "仅 Connector 支持平台连接。", 404)
 	}
+	if r.Method != http.MethodGet {
+		// Serialize browser writes with environment selection. A stale tab must
+		// never unbind or publish a service into a different active environment.
+		p.operationMu.Lock()
+		defer p.operationMu.Unlock()
+		expected := r.Header.Get("X-OPX-Platform-Environment")
+		if expected == "" {
+			expected = platformProduction
+		}
+		p.mu.Lock()
+		current := p.environment
+		p.mu.Unlock()
+		if expected != current {
+			return cfgErr("environmentChanged", "环境已变化，请刷新后重试。", 409)
+		}
+	}
 	switch {
 	case r.RequestURI == "/api/platform/scan" && r.Method == "GET":
 		m.reply(w, 200, connectorScanner.view(), nil)
@@ -720,6 +730,11 @@ func (m *ManagerServer) platformRequest(w http.ResponseWriter, r *http.Request, 
 	var err error
 	switch {
 	case r.Method == "GET" && r.RequestURI == "/api/platform":
+	case r.Method == "POST" && r.RequestURI == "/api/platform/environment":
+		if confirmed, _ := data["confirm"].(bool); !confirmed {
+			return cfgErr("confirmationRequired", "请确认切换环境后再继续。", 400)
+		}
+		err = p.switchEnvironment(stringValue(data["environment"]))
 	case r.Method == "POST" && r.RequestURI == "/api/platform/bind":
 		err = p.begin(r.Context(), stringValue(data["name"]))
 	case r.Method == "POST" && r.RequestURI == "/api/platform/unbind":
