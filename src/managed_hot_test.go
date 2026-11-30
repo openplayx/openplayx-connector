@@ -13,10 +13,19 @@ import (
 )
 
 func TestManagedHotUpdatesPreserveLiveStreamsAndRevokeOnlyAffectedRoutes(t *testing.T) {
+	t.Run("account", func(t *testing.T) { testManagedHotUpdates(t, false) })
+	t.Run("space", func(t *testing.T) { testManagedHotUpdates(t, true) })
+}
+func testManagedHotUpdates(t *testing.T, space bool) {
 	if testing.Short() {
 		t.Skip("real managed VLESS/frp streaming")
 	}
 	a, p, certificate := managedFixture(t)
+	if space {
+		p.SchemaVersion = 2
+		p.Policies[0].UserID = ""
+		p.Policies[0].SpaceID = "space_a"
+	}
 	plugins := httptest.NewServer(http.HandlerFunc(a.plugin))
 	defer plugins.Close()
 	a.pluginAddress = strings.TrimPrefix(plugins.URL, "http://")

@@ -48,6 +48,7 @@ type platformState struct {
 	MachineToken    string           `json:"machineToken,omitempty"`
 	ConnectorID     string           `json:"connectorId,omitempty"`
 	UserID          string           `json:"userId,omitempty"`
+	SpaceID         string           `json:"spaceId,omitempty"`
 	Proof           string           `json:"proof,omitempty"`
 	Code            string           `json:"userCode,omitempty"`
 	Enrollment      string           `json:"enrollmentName,omitempty"`
@@ -442,6 +443,7 @@ func (p *connectorPlatform) sync(ctx context.Context) error {
 		p.state.MachineToken = stringValue(result["machineToken"])
 		p.state.ConnectorID = stringValue(connector["connectorId"])
 		p.state.UserID = stringValue(connector["accountId"])
+		p.state.SpaceID = stringValue(connector["spaceId"])
 		if p.state.MachineToken == "" || p.state.ConnectorID == "" {
 			return errors.New("invalid_connector_identity")
 		}
@@ -469,7 +471,15 @@ func (p *connectorPlatform) sync(ctx context.Context) error {
 		}
 		return err
 	}
-	if profile["connectorId"] != p.state.ConnectorID || profile["accountId"] != p.state.UserID {
+	// An authenticated centre can migrate a legacy Connector once to a Space.
+	if profile["connectorId"] == p.state.ConnectorID && p.state.SpaceID == "" && p.state.UserID != "" && stringValue(profile["spaceId"]) != "" && stringValue(profile["accountId"]) == "" {
+		p.state.SpaceID = stringValue(profile["spaceId"])
+		p.state.UserID = ""
+		if err = p.save(); err != nil {
+			return err
+		}
+	}
+	if profile["connectorId"] != p.state.ConnectorID || stringValue(profile["accountId"]) != p.state.UserID || stringValue(profile["spaceId"]) != p.state.SpaceID {
 		return errors.New("profile_identity_mismatch")
 	}
 	if version, ok := intValue(profile["schemaVersion"]); !ok || version != 1 {

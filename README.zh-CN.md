@@ -184,3 +184,7 @@ macOS 应用常驻顶部菜单栏，Windows 常驻系统托盘；支持 StatusNo
 Linux 解压对应架构的包后，运行 `sh deploy/desktop/install-linux.sh`，即可安装当前用户的应用菜单入口；菜单支持打开与退出。直接运行 `./openplayx-connector desktop` 也可启动桌面模式。GNOME 可能需要安装或启用 AppIndicator 扩展；没有托盘宿主时会给出提示，仍可使用网页和应用菜单的退出动作。无桌面的 NAS/服务器继续使用 `serve` 或 systemd，不依赖桌面会话或 GTK。卸载桌面入口使用同一脚本的 `--uninstall`，保留配置与账号绑定。
 
 本机控制命令：`openplayx-connector desktop --action status|open|stop`，可附加 `--config-dir DIR`。`--no-browser` 保留托盘但不打开网页；`--no-tray` 仅启动后台服务，供原生 macOS 外壳或显式无托盘运行使用。
+
+## 空间统一授权
+
+设备加入 Space 后会自动获得空间内托管 Relay 媒体服务的访问权，每台设备使用独立凭据；撤销设备会同时收回同步与网络访问权限。空间管理员负责批准加入和管理 Connector。已有账号资源需显式确认后迁入空间。请先更新 Relay 和 Connector，再发布 API 与 App；空间节点策略使用 schemaVersion 2，旧账号策略保留版本 1。手动导入的自建连接继续独立保留。

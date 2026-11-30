@@ -251,3 +251,7 @@ The macOS app stays in the menu bar; Windows uses the notification area. Linux d
 On Linux, extract the matching architecture archive and run `sh deploy/desktop/install-linux.sh` to add a per-user application launcher with Open and Quit actions. You can also run `./openplayx-connector desktop` directly. GNOME may require an AppIndicator extension; an unavailable tray host produces an explanatory notice, and the web page and launcher Quit action remain available. Headless NAS/server deployments keep using `serve` or systemd without a desktop session or GTK. Use the install script's `--uninstall` option to remove desktop integration while preserving configuration and account binding.
 
 Local controls: `openplayx-connector desktop --action status|open|stop`, with optional `--config-dir DIR`. `--no-browser` keeps the tray without opening a page; `--no-tray` starts only the service, for the native macOS shell or explicit trayless operation.
+
+## Space access
+
+Joining a Space now automatically authorizes that device to use the Space’s managed Relay media services. Devices have separate credentials; revocation withdraws sync and network access together. Space administrators manage pairing and Connectors. Existing account-owned services require an explicit, confirmed migration. Deploy the updated Relay and Connector before the API and App; Space node policies use schema version 2, while legacy account policies remain version 1. Custom imported connections remain separate.
