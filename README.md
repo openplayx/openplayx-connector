@@ -230,7 +230,7 @@ Apache-2.0. When distributing binaries, provide the corresponding source.
 Upstream sources: [sing-box v1.12.12](https://github.com/SagerNet/sing-box/tree/v1.12.12),
 [frp v0.65.0](https://github.com/fatedier/frp/tree/v0.65.0).
 
-Platform-mode services are managed on this Connector: add, edit name/type/local target, disable and delete in the LAN manager. Desired state is persisted privately and reconciled using the scoped machine identity; target addresses and ports never leave the machine, and media passwords leave it only encrypted with the Space key. Frozen registration requests preserve idempotency after uncertain responses; deletion tombstones survive outages and stop local forwarding immediately. The cloud user page is read-only for service configuration.
+Platform-mode services are managed on this Connector: add, edit name/type/local target, disable and delete in the LAN manager. Desired state is persisted privately and reconciled using the scoped machine identity; target addresses and ports never leave the machine, and media passwords leave it only encrypted with the Space key. Frozen registration requests preserve idempotency after uncertain responses; deletion tombstones survive outages and stop local forwarding immediately. Services can be added, edited and deleted before the Connector is bound; they register once it is bound. The cloud user page is read-only for service configuration.
 
 ### App source discovery
 

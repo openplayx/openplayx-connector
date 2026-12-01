@@ -206,3 +206,30 @@ func TestPlatformKeyRequestGivesBoundConnectorTheSpaceKey(t *testing.T) {
 		t.Fatalf("default descriptor %v", d)
 	}
 }
+
+func TestPlatformServicesAreEditableBeforeBinding(t *testing.T) {
+	p, api := accountPlatform(t)
+	ctx := context.Background()
+	password := "secret"
+	if err := p.addWithAccount("NAS", "smb", "192.168.1.10", 445, platformAccount{Username: "alice", Password: &password}); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.add("Other", "other_tcp", "192.168.1.11", 8000); err != nil {
+		t.Fatal(err)
+	}
+	id := p.state.Targets[0].ID
+	if err := p.changeWithAccount(id, "NAS", "smb", "192.168.1.10", 445, false, false, &platformAccount{Username: "bob"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.change(p.state.Targets[1].ID, "", "", "", 0, false, true); err != nil {
+		t.Fatal(err)
+	}
+	if len(p.state.Targets) != 1 || p.state.Targets[0].Username != "bob" || p.state.Targets[0].Password != password {
+		t.Fatalf("targets %+v", p.state.Targets)
+	}
+	_ = p.begin(ctx, "NAS")
+	_ = p.sync(ctx)
+	if len(api.posts) != 1 || api.posts[0]["name"] != "NAS" {
+		t.Fatalf("registrations after binding: %v", api.posts)
+	}
+}

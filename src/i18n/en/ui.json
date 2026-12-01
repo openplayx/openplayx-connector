@@ -295,7 +295,8 @@
     "keyReady": "This Connector holds the Space key. Service passwords are encrypted with it before syncing; only your Space devices can open them.",
     "keyMissing": "This Connector does not have the Space key yet, so service passwords are not synced. Usernames and addresses still sync.",
     "keyRequest": "Authorize password sync",
-    "keyPairingHint": "In the app, open Sync space → Bind a Connector and scan this QR code. The app encrypts the Space key for this Connector; typing the code alone cannot share the key."
+    "keyPairingHint": "In the app, open Sync space → Bind a Connector and scan this QR code. The app encrypts the Space key for this Connector; typing the code alone cannot share the key.",
+    "syncAfterBind": "Syncs after binding"
   },
   "relay": {
     "addRange": "Add port range",

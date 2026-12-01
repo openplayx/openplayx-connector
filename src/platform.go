@@ -245,9 +245,8 @@ func (p *connectorPlatform) add(name, kind, host string, port int, descriptors .
 func (p *connectorPlatform) addWithAccount(name, kind, host string, port int, account platformAccount, descriptors ...obj) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.state.MachineToken == "" {
-		return errors.New("connector_not_bound")
-	}
+	// Local configuration is authoritative: services can be prepared before
+	// binding and register once the Connector is bound.
 	if err := validPlatformTarget(name, kind, host, port); err != nil {
 		return err
 	}
@@ -282,9 +281,6 @@ func (p *connectorPlatform) change(id, name, kind, host string, port int, disabl
 func (p *connectorPlatform) changeWithAccount(id, name, kind, host string, port int, disabled, remove bool, account *platformAccount, descriptors ...obj) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.state.MachineToken == "" {
-		return errors.New("connector_not_bound")
-	}
 	index := -1
 	for i, target := range p.state.Targets {
 		if target.ID == id {
@@ -296,6 +292,11 @@ func (p *connectorPlatform) changeWithAccount(id, name, kind, host string, port 
 		return errors.New("service_not_found")
 	}
 	target := p.state.Targets[index]
+	if remove && target.ServiceID == "" && target.Registration == nil {
+		// Never registered (or unbound since): nothing to clean up remotely.
+		p.state.Targets = append(p.state.Targets[:index], p.state.Targets[index+1:]...)
+		return p.save()
+	}
 	if remove {
 		target.Deleted = true
 	} else {
