@@ -230,19 +230,31 @@ Apache-2.0. When distributing binaries, provide the corresponding source.
 Upstream sources: [sing-box v1.12.12](https://github.com/SagerNet/sing-box/tree/v1.12.12),
 [frp v0.65.0](https://github.com/fatedier/frp/tree/v0.65.0).
 
-Platform-mode services are managed on this Connector: add, edit name/type/local target, disable and delete in the LAN manager. Desired state is persisted privately and reconciled using the scoped machine identity; target addresses and ports never leave the machine. Frozen registration requests preserve idempotency after uncertain responses; deletion tombstones survive outages and stop local forwarding immediately. The cloud user page is read-only for service configuration.
+Platform-mode services are managed on this Connector: add, edit name/type/local target, disable and delete in the LAN manager. Desired state is persisted privately and reconciled using the scoped machine identity; target addresses and ports never leave the machine, and media passwords leave it only encrypted with the Space key. Frozen registration requests preserve idempotency after uncertain responses; deletion tombstones survive outages and stop local forwarding immediately. The cloud user page is read-only for service configuration.
 
 ### App source discovery
 
 Services published by this Connector appear automatically on same-account App
-Sources pages. Media accounts and chosen folders remain on each App device.
+Sources pages. Chosen folders remain on each App device.
 The service editor can publish HTTP/HTTPS protocol and base-path metadata.
 For HTTPS, set the real TLS server name. Optional LAN preference explicitly
 shares a LAN HTTPS URL and a trusted certificate SHA-256 fingerprint with
 same-account devices; the path must match the service base path. Obtain the
 fingerprint from a trusted server configuration, not an unknown LAN response.
-Forwarding targets and media passwords are not included in this metadata.
+Forwarding targets are not included in this metadata.
 SMB currently remains remote-only; its secure LAN transport is a separate phase.
+
+The service editor also takes the media account (username, password, and a
+domain for SMB), in the same shape App source sync uses. The username and
+domain sync in the clear. The password syncs only when end-to-end encrypted
+with the Space key, using the App's own source-secret format, so the API
+stores it but cannot read it. The Connector gets the Space key the way a
+paired phone does: the binding QR code (`v=2`) carries an X25519 public key,
+and the approving App seals the Space key to it. An already bound Connector
+uses Settings → Password sync → Authorize password sync, then the App scans
+that QR code. A typed pairing code binds without sharing the key. The
+Connector keeps the plaintext password and the Space key in its private
+0600 `platform.json`, and the local manager never shows a saved password.
 
 ## Desktop presence (macOS / Windows / Linux)
 

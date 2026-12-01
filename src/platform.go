@@ -44,6 +44,13 @@ type platformTarget struct {
 	Type             string                `json:"type"`
 	Host             string                `json:"host"`
 	Port             int                   `json:"port"`
+	// The media account, in the shape App sources use. The password stays in
+	// this 0600 state file and leaves only sealed with the Space key.
+	Username     string `json:"username,omitempty"`
+	Domain       string `json:"domain,omitempty"`
+	Password     string `json:"password,omitempty"`
+	SealedSecret obj    `json:"sealedSecret,omitempty"`
+	SecretTag    string `json:"secretTag,omitempty"`
 }
 type platformState struct {
 	Environment     string           `json:"environment,omitempty"`
@@ -59,6 +66,13 @@ type platformState struct {
 	ExpiresAt       time.Time        `json:"expiresAt,omitempty"`
 	NodeID          string           `json:"nodeId,omitempty"`
 	Targets         []platformTarget `json:"targets"`
+	// Space end-to-end key (space_crypto.go). PairingSeed is the private half
+	// of the X25519 key shown in the current binding or key-request QR code.
+	SpaceKey     *spaceKey `json:"spaceKey,omitempty"`
+	PairingSeed  []byte    `json:"pairingSeed,omitempty"`
+	KeyProof     string    `json:"keyProof,omitempty"`
+	KeyCode      string    `json:"keyCode,omitempty"`
+	KeyExpiresAt time.Time `json:"keyExpiresAt,omitempty"`
 }
 type connectorPlatform struct {
 	operationMu sync.Mutex
@@ -169,10 +183,15 @@ func (p *connectorPlatform) begin(ctx context.Context, name string) error {
 	if len(strings.TrimSpace(name)) < 1 || len(name) > 128 {
 		return errors.New("invalid_name")
 	}
+	seed, _, err := newSpacePairingKey()
+	if err != nil {
+		return err
+	}
 	result, _, err := p.request(ctx, "/connector/bindings", "", obj{"name": name}, "")
 	if err != nil {
 		return err
 	}
+	p.state.PairingSeed = seed
 	p.state.Proof = stringValue(result["proof"])
 	p.state.Code = stringValue(result["userCode"])
 	p.state.ExpiresAt = time.Now().Add(10 * time.Minute)
@@ -221,6 +240,9 @@ func validPlatformTarget(name, kind, host string, port int) error {
 	return nil
 }
 func (p *connectorPlatform) add(name, kind, host string, port int, descriptors ...obj) error {
+	return p.addWithAccount(name, kind, host, port, platformAccount{}, descriptors...)
+}
+func (p *connectorPlatform) addWithAccount(name, kind, host string, port int, account platformAccount, descriptors ...obj) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.state.MachineToken == "" {
@@ -245,12 +267,19 @@ func (p *connectorPlatform) add(name, kind, host string, port int, descriptors .
 			return err
 		}
 	}
-	p.state.Targets = append(p.state.Targets, platformTarget{ID: tokenURLSafe(16), Name: name, Type: kind, Host: host, Port: port, SourceDescriptor: descriptor})
+	target := platformTarget{ID: tokenURLSafe(16), Name: name, Type: kind, Host: host, Port: port, SourceDescriptor: descriptor}
+	account.apply(&target)
+	p.state.Targets = append(p.state.Targets, target)
 	return p.save()
 }
 
 // Local configuration is authoritative; deletion tombstones survive outages.
 func (p *connectorPlatform) change(id, name, kind, host string, port int, disabled, remove bool, descriptors ...obj) error {
+	return p.changeWithAccount(id, name, kind, host, port, disabled, remove, nil, descriptors...)
+}
+
+// A nil account keeps the saved one.
+func (p *connectorPlatform) changeWithAccount(id, name, kind, host string, port int, disabled, remove bool, account *platformAccount, descriptors ...obj) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.state.MachineToken == "" {
@@ -295,6 +324,11 @@ func (p *connectorPlatform) change(id, name, kind, host string, port int, disabl
 		target.Host = host
 		target.Port = port
 		target.Disabled = disabled
+		if account != nil {
+			account.apply(&target)
+		} else {
+			platformAccount{Username: target.Username, Domain: target.Domain}.apply(&target)
+		}
 	}
 	target.Synced = false
 	p.state.Targets[index] = target
@@ -326,7 +360,7 @@ func (p *connectorPlatform) synchronizeTargets(ctx context.Context) error {
 			if target.Disabled || target.Deleted {
 				status = "disabled"
 			}
-			target.Registration = &platformRegistration{Name: target.Name, Type: target.Type, Status: status, SourceDescriptor: cloneDescriptor(target.SourceDescriptor)}
+			target.Registration = &platformRegistration{Name: target.Name, Type: target.Type, Status: status, SourceDescriptor: target.publishedDescriptor()}
 			p.state.Targets[index] = target
 			if err := p.save(); err != nil {
 				return err
@@ -400,8 +434,12 @@ func (p *connectorPlatform) synchronizeTargets(ctx context.Context) error {
 			if target.Disabled {
 				status = "disabled"
 			}
-			if service["name"] != target.Name || service["type"] != target.Type || service["status"] != status || !descriptorsEqual(service["sourceDescriptor"], target.SourceDescriptor) {
-				result, _, err := p.requestAs(ctx, "PATCH", "/connector/services/"+url.PathEscape(target.ServiceID), p.state.MachineToken, obj{"name": target.Name, "type": target.Type, "status": status, "sourceDescriptor": target.SourceDescriptor}, "", revision)
+			if err := p.sealTarget(&target); err != nil {
+				return err
+			}
+			descriptor := target.publishedDescriptor()
+			if service["name"] != target.Name || service["type"] != target.Type || service["status"] != status || !descriptorsEqual(service["sourceDescriptor"], descriptor) {
+				result, _, err := p.requestAs(ctx, "PATCH", "/connector/services/"+url.PathEscape(target.ServiceID), p.state.MachineToken, obj{"name": target.Name, "type": target.Type, "status": status, "sourceDescriptor": descriptor}, "", revision)
 				if err != nil {
 					return err
 				}
@@ -440,11 +478,19 @@ func (p *connectorPlatform) view() obj {
 	if p.profile != nil {
 		nodes, _ = p.profile["nodes"].([]any)
 	}
-	result := obj{"environment": p.environment, "apiOrigin": p.origin, "bound": p.state.MachineToken != "", "connectorId": p.state.ConnectorID, "nodeId": p.state.NodeID, "nodes": nodes, "services": p.state.Targets, "error": p.fault, "components": p.runtime.Components(), "version": version, "lastSync": p.lastSync, "nodeHealth": p.nodeLatencies(), "reportedNodeId": p.reportedNode, "reportError": p.reportFault}
+	result := obj{"environment": p.environment, "apiOrigin": p.origin, "bound": p.state.MachineToken != "", "connectorId": p.state.ConnectorID, "nodeId": p.state.NodeID, "nodes": nodes, "services": p.targetViews(), "spaceKey": p.state.SpaceKey != nil, "error": p.fault, "components": p.runtime.Components(), "version": version, "lastSync": p.lastSync, "nodeHealth": p.nodeLatencies(), "reportedNodeId": p.reportedNode, "reportError": p.reportFault}
+	if p.state.KeyProof != "" && time.Now().Before(p.state.KeyExpiresAt) {
+		result["pairingPurpose"] = "space_key"
+		result["userCode"] = p.state.KeyCode
+		if qr := pairingQR(p.state.KeyCode, p.state.PairingSeed); qr != "" {
+			result["pairingQR"] = qr
+		}
+	}
 	if p.state.Proof != "" && time.Now().Before(p.state.ExpiresAt) {
+		result["pairingPurpose"] = "bind"
 		result["userCode"] = p.state.Code
 		if p.state.Code != "" {
-			payload := "openplayx://connector-bind?v=1&code=" + url.QueryEscape(p.state.Code)
+			payload := pairingPayload(p.state.Code, p.state.PairingSeed)
 			if png, err := qrcode.Encode(payload, qrcode.Medium, 256); err == nil {
 				result["pairingQR"] = "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)
 			}
@@ -457,6 +503,26 @@ func (p *connectorPlatform) view() obj {
 		}
 	}
 	return result
+}
+
+// pairingPayload is the QR text. v=2 adds the X25519 public key the App seals
+// the Space key to; it is read from this screen, never from the API.
+func pairingPayload(code string, seed []byte) string {
+	payload := "openplayx://connector-bind?v=1&code=" + url.QueryEscape(code)
+	if public, err := spacePublicKey(seed); err == nil && len(seed) == 32 {
+		payload = "openplayx://connector-bind?v=2&code=" + url.QueryEscape(code) + "&pk=" + public
+	}
+	return payload
+}
+func pairingQR(code string, seed []byte) string {
+	if code == "" {
+		return ""
+	}
+	png, err := qrcode.Encode(pairingPayload(code, seed), qrcode.Medium, 256)
+	if err != nil {
+		return ""
+	}
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)
 }
 func (p *connectorPlatform) sync(ctx context.Context) error {
 	p.mu.Lock()
@@ -485,6 +551,13 @@ func (p *connectorPlatform) sync(ctx context.Context) error {
 		if p.state.MachineToken == "" || p.state.ConnectorID == "" {
 			return errors.New("invalid_connector_identity")
 		}
+		// A code typed into the App carries no public key, so no envelope.
+		if envelope, ok := result["keyEnvelope"].(map[string]any); ok {
+			if key, err := openSpaceEnvelope(envelope, p.state.PairingSeed, p.state.SpaceID); err == nil {
+				p.state.SpaceKey = key
+			}
+		}
+		p.state.PairingSeed = nil
 		p.state.Proof = ""
 		p.state.Code = ""
 		p.state.Enrollment = ""
@@ -492,6 +565,7 @@ func (p *connectorPlatform) sync(ctx context.Context) error {
 			return err
 		}
 	}
+	p.claimSpaceKey(ctx)
 	if err := p.synchronizeTargets(ctx); err != nil {
 		if err.Error() == "unauthorized" {
 			_ = p.runtime.Stop()
@@ -737,6 +811,8 @@ func (m *ManagerServer) platformRequest(w http.ResponseWriter, r *http.Request, 
 		err = p.switchEnvironment(stringValue(data["environment"]))
 	case r.Method == "POST" && r.RequestURI == "/api/platform/bind":
 		err = p.begin(r.Context(), stringValue(data["name"]))
+	case r.Method == "POST" && r.RequestURI == "/api/platform/space-key":
+		err = p.requestSpaceKey(r.Context())
 	case r.Method == "POST" && r.RequestURI == "/api/platform/unbind":
 		if confirmed, _ := data["confirm"].(bool); !confirmed {
 			return cfgErr("confirmationRequired", "请确认解绑后再继续。", 400)
@@ -747,14 +823,22 @@ func (m *ManagerServer) platformRequest(w http.ResponseWriter, r *http.Request, 
 		if !ok {
 			return errors.New("invalid_port")
 		}
-		err = p.add(strings.TrimSpace(stringValue(data["name"])), stringValue(data["type"]), strings.TrimSpace(stringValue(data["host"])), int(number), descriptorFromRequest(data))
+		account, accountErr := accountFromRequest(data)
+		if accountErr != nil {
+			return cfgErr("platformFailed", "平台操作未完成："+accountErr.Error(), 400)
+		}
+		err = p.addWithAccount(strings.TrimSpace(stringValue(data["name"])), stringValue(data["type"]), strings.TrimSpace(stringValue(data["host"])), int(number), account, descriptorFromRequest(data))
 	case r.Method == "POST" && r.RequestURI == "/api/platform/services/update":
 		number, ok := intValue(data["port"])
 		if !ok {
 			return errors.New("invalid_port")
 		}
 		disabled, _ := data["disabled"].(bool)
-		err = p.change(stringValue(data["id"]), strings.TrimSpace(stringValue(data["name"])), stringValue(data["type"]), strings.TrimSpace(stringValue(data["host"])), int(number), disabled, false, descriptorFromRequest(data))
+		account, accountErr := accountFromRequest(data)
+		if accountErr != nil {
+			return cfgErr("platformFailed", "平台操作未完成："+accountErr.Error(), 400)
+		}
+		err = p.changeWithAccount(stringValue(data["id"]), strings.TrimSpace(stringValue(data["name"])), stringValue(data["type"]), strings.TrimSpace(stringValue(data["host"])), int(number), disabled, false, &account, descriptorFromRequest(data))
 	case r.Method == "POST" && r.RequestURI == "/api/platform/services/remove":
 		err = p.change(stringValue(data["id"]), "", "", "", 0, false, true)
 	default:

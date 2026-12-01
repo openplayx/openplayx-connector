@@ -79,6 +79,8 @@ func unboundPlatformTargets(targets []platformTarget) []platformTarget {
 		}
 		target.ID = tokenURLSafe(16)
 		target.ServiceID, target.Synced, target.Generation, target.Registration = "", false, 0, nil
+		// Sealed for the previous Space and service; resealed after rebinding.
+		target.SealedSecret, target.SecretTag = nil, ""
 		result = append(result, target)
 	}
 	return result
