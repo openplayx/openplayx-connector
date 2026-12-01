@@ -493,7 +493,7 @@ func platformServiceType(r scanResult) string {
 	}
 	kind := "other_tcp"
 	switch r.Type {
-	case "smb", "webdav", "jellyfin", "emby", "plex":
+	case "smb", "webdav", "jellyfin", "emby", "plex", "sftp":
 		kind = r.Type
 	case "ftp", "ftps", "dlna":
 		return ""

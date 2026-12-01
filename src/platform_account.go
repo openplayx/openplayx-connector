@@ -107,8 +107,8 @@ func (t platformTarget) publishedDescriptor() obj {
 	}
 	if descriptor == nil {
 		application := obj{"scheme": "http", "basePath": ""}
-		if t.Type == "smb" {
-			application = obj{"scheme": "smb"}
+		if t.Type == "smb" || t.Type == "sftp" {
+			application = obj{"scheme": t.Type}
 		}
 		descriptor = obj{"schemaVersion": 1, "kind": t.Type, "application": application}
 	}

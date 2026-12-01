@@ -261,3 +261,27 @@ func TestPlatformPlexPublishesOnlyASealedToken(t *testing.T) {
 		t.Fatal("cleared token still published")
 	}
 }
+
+func TestPlatformSFTPServicesPublishTheirAccountOnPort22(t *testing.T) {
+	p, api := accountPlatform(t)
+	ctx := context.Background()
+	if p.add("SSH", "other_tcp", "192.168.1.10", 22) == nil {
+		t.Fatal("raw SSH published as other TCP")
+	}
+	password := "secret"
+	if err := p.addWithAccount("NAS SFTP", "sftp", "192.168.1.10", 22, platformAccount{Username: "alice", Password: &password}, obj{"schemaVersion": 1, "kind": "sftp", "application": obj{"scheme": "sftp"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := validateSourceDescriptor(obj{"schemaVersion": 1, "kind": "sftp", "application": obj{"scheme": "sftp"}, "localAccess": obj{"mode": "direct_https"}}, "sftp"); err == nil {
+		t.Fatal("SFTP LAN entry accepted")
+	}
+	_ = p.begin(ctx, "NAS")
+	api.public = qrPublicKey(t, pairingPayload(p.state.Code, p.state.PairingSeed))
+	_ = p.sync(ctx)
+	_ = p.sync(ctx)
+	d := api.service["sourceDescriptor"].(map[string]any)
+	c := d["connection"].(map[string]any)
+	if d["kind"] != "sftp" || d["application"].(map[string]any)["scheme"] != "sftp" || c["username"] != "alice" || c["secret"] == nil {
+		t.Fatalf("descriptor %v", d)
+	}
+}

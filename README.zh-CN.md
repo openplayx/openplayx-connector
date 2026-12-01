@@ -177,7 +177,7 @@ Connector 发布的服务会自动出现在同账号 App 的来源页。用户�
 SHA-256 指纹；入口路径须与服务基础路径一致。指纹应从受信服务配置取得。
 此元数据不包含实际转发目标配置。SMB 当前仍仅远程，安全本地通道单独实施。
 
-服务编辑器还可填写媒体账号（用户名、密码，SMB 另有域；Plex 只填 X-Plex-Token，按密码方式同步），结构与 App 来源同步一致。服务类型与 App 支持远程访问的类型一致：SMB、WebDAV、Jellyfin、Emby、Plex。
+服务编辑器还可填写媒体账号（用户名、密码，SMB 另有域；Plex 只填 X-Plex-Token，按密码方式同步），结构与 App 来源同步一致。服务类型与 App 支持远程访问的类型一致：SMB、SFTP、WebDAV、Jellyfin、Emby、Plex。SFTP 可以使用 22 端口，SSH 不会作为普通 TCP 服务发布。FTP 被动模式需要额外的数据端口，因此不提供。
 用户名和域明文同步；密码只在经 Space 密钥端到端加密后同步，格式与 App 来源密码相同，
 API 只保存、无法解密。Connector 获得 Space 密钥的方式与手机配对一致：绑定二维码（`v=2`）
 携带 X25519 公钥，批准的 App 用它封装 Space 密钥。已绑定的 Connector 在「设置 → 密码同步 →

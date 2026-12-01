@@ -209,7 +209,7 @@ func TestLANScanFingerprintsProtocols(t *testing.T) {
 	}{
 		"jellyfin": {"jellyfin", "jellyfin", true}, "emby": {"emby", "emby", true}, "plex": {"plex", "plex", true},
 		"webdav": {"webdav", "webdav", true}, "authdav": {"webdav", "webdav", false}, "http": {"http", "other_tcp", true},
-		"https": {"https", "other_tcp", true}, "ssh": {"sftp", "other_tcp", false}, "ftp": {"ftp", "", true},
+		"https": {"https", "other_tcp", true}, "ssh": {"sftp", "sftp", false}, "ftp": {"ftp", "", true},
 		"ftps": {"ftps", "", true}, "smb": {"smb", "smb", true}, "nfs": {"nfs", "other_tcp", true}, "silent": {"other", "other_tcp", false},
 	}
 	for name, want := range expect {
@@ -282,8 +282,11 @@ func TestFinishResultsDedupesAndHidesConnectorPorts(t *testing.T) {
 		t.Fatalf("%+v", results)
 	}
 	for _, r := range results {
-		if (r.Type == "sftp" || r.Type == "ftp") && r.Service != "" {
-			t.Fatal("ssh port or ftp offered as a service mapping", r)
+		if r.Type == "ftp" && r.Service != "" {
+			t.Fatal("ftp offered as a service mapping", r)
+		}
+		if r.Type == "sftp" && r.Service != "sftp" {
+			t.Fatal("ssh not offered as an SFTP service", r)
 		}
 	}
 }

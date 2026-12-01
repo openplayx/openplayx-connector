@@ -245,7 +245,7 @@ Forwarding targets are not included in this metadata.
 SMB currently remains remote-only; its secure LAN transport is a separate phase.
 
 The service editor also takes the media account (username, password, and a
-domain for SMB; for Plex only its X-Plex-Token, synced like a password), in the same shape App source sync uses. Service types match what the app can reach remotely: SMB, WebDAV, Jellyfin, Emby and Plex. The username and
+domain for SMB; for Plex only its X-Plex-Token, synced like a password), in the same shape App source sync uses. Service types match what the app can reach remotely: SMB, SFTP, WebDAV, Jellyfin, Emby and Plex. SFTP may use port 22; SSH is never published as a plain TCP service. FTP is not offered because its passive data connections need extra ports. The username and
 domain sync in the clear. The password syncs only when end-to-end encrypted
 with the Space key, using the App's own source-secret format, so the API
 stores it but cannot read it. The Connector gets the Space key the way a

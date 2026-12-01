@@ -30,8 +30,8 @@ func validateSourceDescriptor(value obj, kind string) (obj, error) {
 		return nil, bad
 	}
 	scheme := stringValue(app["scheme"])
-	if kind == "smb" {
-		if scheme != "smb" || len(app) != 1 || value["localAccess"] != nil {
+	if kind == "smb" || kind == "sftp" {
+		if scheme != kind || len(app) != 1 || value["localAccess"] != nil {
 			return nil, bad
 		}
 		return cloneObj(value), nil

@@ -230,11 +230,12 @@ func platformHost(value string) bool {
 	return err == nil && (ip.IsPrivate() || ip.IsLoopback()) && !ip.IsUnspecified() && !ip.IsMulticast()
 }
 func validPlatformTarget(name, kind, host string, port int) error {
-	allowed := map[string]bool{"smb": true, "webdav": true, "jellyfin": true, "emby": true, "plex": true, "other_tcp": true}
+	allowed := map[string]bool{"smb": true, "webdav": true, "jellyfin": true, "emby": true, "plex": true, "sftp": true, "other_tcp": true}
 	if name == "" || len(name) > 128 || !allowed[kind] || !platformHost(host) || port < 1 || port > 65535 {
 		return errors.New("invalid_service")
 	}
-	if port == 9080 || port == 9082 || port == 1080 || port == 1082 || port == 22 {
+	// SSH on 22 is published only as an explicit SFTP service.
+	if port == 9080 || port == 9082 || port == 1080 || port == 1082 || port == 22 && kind != "sftp" {
 		return errors.New("management_port_denied")
 	}
 	return nil
