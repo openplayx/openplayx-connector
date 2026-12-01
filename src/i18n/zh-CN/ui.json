@@ -296,7 +296,8 @@
     "keyMissing": "此 Connector 还没有 Space 密钥，服务密码不会同步；用户名和地址仍会同步。",
     "keyRequest": "授权密码同步",
     "keyPairingHint": "在手机 App 打开「同步空间 → 绑定 Connector」，扫描此二维码。App 会为此 Connector 加密 Space 密钥；只输入配对码无法传递密钥。",
-    "syncAfterBind": "绑定后同步"
+    "syncAfterBind": "绑定后同步",
+    "accountToken": "Plex Token（X-Plex-Token）"
   },
   "relay": {
     "addRange": "添加端口范围",

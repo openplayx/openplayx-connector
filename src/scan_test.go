@@ -207,7 +207,7 @@ func TestLANScanFingerprintsProtocols(t *testing.T) {
 		kind, service string
 		confirmed     bool
 	}{
-		"jellyfin": {"jellyfin", "jellyfin", true}, "emby": {"emby", "emby", true}, "plex": {"plex", "other_tcp", true},
+		"jellyfin": {"jellyfin", "jellyfin", true}, "emby": {"emby", "emby", true}, "plex": {"plex", "plex", true},
 		"webdav": {"webdav", "webdav", true}, "authdav": {"webdav", "webdav", false}, "http": {"http", "other_tcp", true},
 		"https": {"https", "other_tcp", true}, "ssh": {"sftp", "other_tcp", false}, "ftp": {"ftp", "", true},
 		"ftps": {"ftps", "", true}, "smb": {"smb", "smb", true}, "nfs": {"nfs", "other_tcp", true}, "silent": {"other", "other_tcp", false},

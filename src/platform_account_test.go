@@ -233,3 +233,31 @@ func TestPlatformServicesAreEditableBeforeBinding(t *testing.T) {
 		t.Fatalf("registrations after binding: %v", api.posts)
 	}
 }
+
+func TestPlatformPlexPublishesOnlyASealedToken(t *testing.T) {
+	p, api := accountPlatform(t)
+	ctx := context.Background()
+	_ = p.begin(ctx, "NAS")
+	api.public = qrPublicKey(t, pairingPayload(p.state.Code, p.state.PairingSeed))
+	_ = p.sync(ctx)
+	token := "plex-token-123"
+	if err := p.addWithAccount("Plex", "plex", "192.168.1.10", 32400, platformAccount{Username: "ignored", Password: &token}); err != nil {
+		t.Fatal(err)
+	}
+	_ = p.sync(ctx)
+	_ = p.sync(ctx)
+	descriptor := api.service["sourceDescriptor"].(map[string]any)
+	connection := descriptor["connection"].(map[string]any)
+	if descriptor["kind"] != "plex" || connection["username"] != "" {
+		t.Fatalf("descriptor %v", descriptor)
+	}
+	if clear, err := openSpaceSecret(api.key, connection["secret"].(map[string]any), "space_a", "0f0e0d0c-0b0a-4908-8706-050403020100"); err != nil || clear != token {
+		t.Fatalf("token %q %v", clear, err)
+	}
+	empty := ""
+	_ = p.changeWithAccount(p.state.Targets[0].ID, "Plex", "plex", "192.168.1.10", 32400, false, false, &platformAccount{Password: &empty})
+	_ = p.sync(ctx)
+	if d, _ := api.service["sourceDescriptor"].(map[string]any); d != nil && d["connection"] != nil {
+		t.Fatal("cleared token still published")
+	}
+}
