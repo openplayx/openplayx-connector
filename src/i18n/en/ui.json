@@ -297,7 +297,8 @@
     "keyRequest": "Authorize password sync",
     "keyPairingHint": "In the app, open Sync space → Bind a Connector and scan this QR code. The app encrypts the Space key for this Connector; typing the code alone cannot share the key.",
     "syncAfterBind": "Syncs after binding",
-    "accountToken": "Plex token (X-Plex-Token)"
+    "accountToken": "Plex token (X-Plex-Token)",
+    "accountBearerToken": "MCP bearer token"
   },
   "relay": {
     "addRange": "Add port range",

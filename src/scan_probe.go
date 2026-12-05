@@ -201,6 +201,70 @@ func scanRequest(ctx context.Context, method, target string) (*http.Response, []
 	return resp, raw
 }
 
+// mcpProbePaths are the endpoint paths MCP servers conventionally serve
+// Streamable HTTP on (the OpenPlayX servers use both).
+var mcpProbePaths = []string{"/mcp", "/api/mcp"}
+
+const mcpInitialize = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"openplayx-connector-scan","version":"0"}}}`
+
+// identifyMCP sends an MCP initialize request to the conventional endpoint
+// paths. A JSON-RPC initialize result confirms the server (its serverInfo
+// name is returned); a 401 with a Bearer challenge on such a path is
+// reported as an unconfirmed MCP server that needs a token.
+func identifyMCP(ctx context.Context, base string) (path string, confirmed bool, name string) {
+	for _, candidate := range mcpProbePaths {
+		req, err := http.NewRequestWithContext(ctx, "POST", base+candidate, strings.NewReader(mcpInitialize))
+		if err != nil {
+			return "", false, ""
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json, text/event-stream")
+		resp, err := scanHTTPClient.Do(req)
+		if err != nil {
+			continue
+		}
+		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
+		resp.Body.Close()
+		switch {
+		case resp.StatusCode == 200:
+			var reply struct {
+				JSONRPC string `json:"jsonrpc"`
+				Result  struct {
+					ProtocolVersion string `json:"protocolVersion"`
+					ServerInfo      struct {
+						Name string `json:"name"`
+					} `json:"serverInfo"`
+				} `json:"result"`
+			}
+			body := raw
+			if strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream") {
+				body = sseData(raw)
+			}
+			if json.Unmarshal(body, &reply) == nil && reply.JSONRPC == "2.0" && reply.Result.ProtocolVersion != "" {
+				return candidate, true, cleanLine(reply.Result.ServerInfo.Name)
+			}
+		case resp.StatusCode == 401 && strings.HasPrefix(strings.ToLower(resp.Header.Get("WWW-Authenticate")), "bearer"):
+			return candidate, false, ""
+		}
+	}
+	return "", false, ""
+}
+
+// sseData returns the data of the first event in an SSE body.
+func sseData(raw []byte) []byte {
+	lines := []string{}
+	for _, line := range strings.Split(string(raw), "\n") {
+		line = strings.TrimRight(line, "\r")
+		if line == "" && len(lines) > 0 {
+			break
+		}
+		if strings.HasPrefix(line, "data:") {
+			lines = append(lines, strings.TrimPrefix(strings.TrimPrefix(line, "data:"), " "))
+		}
+	}
+	return []byte(strings.Join(lines, "\n"))
+}
+
 var htmlTitle = regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`)
 
 // identifyWeb classifies an HTTP(S) service: media servers, WebDAV and DLNA
@@ -242,6 +306,14 @@ func identifyWeb(ctx context.Context, base string, r *scanResult, hint scanResul
 		} else {
 			r.Name = "Plex Media Server"
 		}
+		return true
+	}
+	if path, confirmed, name := identifyMCP(ctx, base); path != "" {
+		r.Type, r.Path, r.Confirmed = "mcp", path, confirmed
+		if name != "" {
+			r.Name = name
+		}
+		details = append(details, "MCP "+path)
 		return true
 	}
 	if hint.Type == "dlna" {

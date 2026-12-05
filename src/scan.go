@@ -26,11 +26,12 @@ type scanResult struct {
 	HostName  string `json:"hostName,omitempty"`
 	Port      int    `json:"port"`
 	Proto     string `json:"proto"` // tcp | udp
-	Type      string `json:"type"`  // smb nfs ftp ftps sftp webdav dlna http https h3 jellyfin emby plex other
+	Type      string `json:"type"`  // smb nfs ftp ftps sftp webdav dlna http https h3 jellyfin emby plex mcp other
 	Name      string `json:"name,omitempty"`
 	Detail    string `json:"detail,omitempty"`
 	Confirmed bool   `json:"confirmed"`
 	Service   string `json:"service,omitempty"` // platform service type when the result can be mapped
+	Path      string `json:"path,omitempty"`    // HTTP endpoint path, e.g. an MCP server's /mcp
 }
 
 type scanStatus struct {
@@ -431,7 +432,7 @@ feed:
 	return open
 }
 
-var scanTypeOrder = map[string]int{"jellyfin": 0, "emby": 1, "plex": 2, "smb": 3, "nfs": 4, "webdav": 5, "dlna": 6, "ftp": 7, "ftps": 8, "sftp": 9, "https": 10, "http": 11, "h3": 12, "other": 20}
+var scanTypeOrder = map[string]int{"jellyfin": 0, "emby": 1, "plex": 2, "smb": 3, "nfs": 4, "webdav": 5, "dlna": 6, "ftp": 7, "ftps": 8, "sftp": 9, "https": 10, "http": 11, "h3": 12, "mcp": 13, "other": 20}
 
 // Ports of the Connector itself on this machine are never offered.
 var connectorOwnPorts = map[int]bool{9080: true, 9082: true, 1080: true, 1082: true}
@@ -493,7 +494,7 @@ func platformServiceType(r scanResult) string {
 	}
 	kind := "other_tcp"
 	switch r.Type {
-	case "smb", "webdav", "jellyfin", "emby", "plex", "sftp":
+	case "smb", "webdav", "jellyfin", "emby", "plex", "sftp", "mcp":
 		kind = r.Type
 	case "ftp", "ftps", "dlna":
 		return ""

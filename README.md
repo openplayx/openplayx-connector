@@ -62,7 +62,7 @@ The LAN manager provides one-time enrollment and explicit local service mappings
 (NetBIOS, ARP, a short TCP sweep) and self-announcing services (SSDP/DLNA, Plex GDM, Jellyfin/Emby UDP 7359,
 mDNS), connect-scans the chosen TCP range on loopback and the attached private /24 networks, sweeps the same
 UDP range for QUIC, and fingerprints every open port: SMB, NFS, FTP/FTPES, implicit FTPS, SSH/SFTP, HTTP,
-HTTPS, HTTP/3, WebDAV, DLNA, Jellyfin, Emby and Plex. "Use" fills the service form; FTP, DLNA and UDP results
+HTTPS, HTTP/3, WebDAV, DLNA, Jellyfin, Emby, Plex and MCP servers (an initialize request to `/mcp` and `/api/mcp`). "Use" fills the service form; FTP, DLNA and UDP results
 are shown but cannot be mapped. Nothing is registered until you save.
 The Relay node is chosen automatically: the Connector measures TCP connect time to
 every enabled node and uses the fastest reachable one. It stays on that node while it
@@ -245,7 +245,7 @@ Forwarding targets are not included in this metadata.
 SMB currently remains remote-only; its secure LAN transport is a separate phase.
 
 The service editor also takes the media account (username, password, and a
-domain for SMB; for Plex only its X-Plex-Token, synced like a password), in the same shape App source sync uses. Service types match what the app can reach remotely: SMB, SFTP, WebDAV, Jellyfin, Emby and Plex. SFTP may use port 22; SSH is never published as a plain TCP service. FTP is not offered because its passive data connections need extra ports. The username and
+domain for SMB; for Plex only its X-Plex-Token and for an MCP server only its bearer token, both synced like a password), in the same shape App source sync uses. Service types match what the app can reach remotely: SMB, SFTP, WebDAV, Jellyfin, Emby, Plex and MCP (the app adds an MCP service to AI → External capabilities; its base path is the MCP endpoint, e.g. `/mcp`). SFTP may use port 22; SSH is never published as a plain TCP service. FTP is not offered because its passive data connections need extra ports. The username and
 domain sync in the clear. The password syncs only when end-to-end encrypted
 with the Space key, using the App's own source-secret format, so the API
 stores it but cannot read it. The Connector gets the Space key the way a

@@ -262,6 +262,30 @@ func TestPlatformPlexPublishesOnlyASealedToken(t *testing.T) {
 	}
 }
 
+func TestPlatformMCPPublishesItsPathAndASealedBearerToken(t *testing.T) {
+	p, api := accountPlatform(t)
+	ctx := context.Background()
+	_ = p.begin(ctx, "NAS")
+	api.public = qrPublicKey(t, pairingPayload(p.state.Code, p.state.PairingSeed))
+	_ = p.sync(ctx)
+	token := "mcp-token-123"
+	source := obj{"schemaVersion": 1, "kind": "mcp", "application": obj{"scheme": "http", "basePath": "/api/mcp"}}
+	if err := p.addWithAccount("IMDb", "mcp", "192.168.1.10", 18820, platformAccount{Username: "ignored", Password: &token}, source); err != nil {
+		t.Fatal(err)
+	}
+	_ = p.sync(ctx)
+	_ = p.sync(ctx)
+	descriptor := api.service["sourceDescriptor"].(map[string]any)
+	connection := descriptor["connection"].(map[string]any)
+	app := descriptor["application"].(map[string]any)
+	if api.service["type"] != "mcp" || descriptor["kind"] != "mcp" || app["basePath"] != "/api/mcp" || connection["username"] != "" {
+		t.Fatalf("service %v", api.service)
+	}
+	if clear, err := openSpaceSecret(api.key, connection["secret"].(map[string]any), "space_a", "0f0e0d0c-0b0a-4908-8706-050403020100"); err != nil || clear != token {
+		t.Fatalf("token %q %v", clear, err)
+	}
+}
+
 func TestPlatformSFTPServicesPublishTheirAccountOnPort22(t *testing.T) {
 	p, api := accountPlatform(t)
 	ctx := context.Background()

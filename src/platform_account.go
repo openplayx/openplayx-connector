@@ -41,8 +41,8 @@ func accountFromRequest(data obj) (platformAccount, error) {
 
 // apply stores the account on a target. A password belongs to a username:
 // clearing the username (guest access) or using a type without an App source
-// removes the whole account. Plex signs in with a token only, kept in
-// Password with an empty username.
+// removes the whole account. Plex and MCP servers sign in with a token only
+// (X-Plex-Token, MCP bearer token), kept in Password with an empty username.
 func (a platformAccount) apply(target *platformTarget) {
 	if a.Password != nil {
 		target.Password = *a.Password
@@ -51,7 +51,7 @@ func (a platformAccount) apply(target *platformTarget) {
 	if target.Type != "smb" {
 		target.Domain = ""
 	}
-	if target.Type == "plex" {
+	if tokenOnly(target.Type) {
 		target.Username = ""
 	}
 	if !target.hasAccount() {
@@ -66,11 +66,13 @@ func (t platformTarget) hasAccount() bool {
 	switch t.Type {
 	case "other_tcp":
 		return false
-	case "plex":
+	case "plex", "mcp":
 		return t.Password != ""
 	}
 	return t.Username != ""
 }
+
+func tokenOnly(kind string) bool { return kind == "plex" || kind == "mcp" }
 
 func serviceUUID(serviceID string) string {
 	return strings.ToLower(strings.TrimPrefix(serviceID, "service_"))

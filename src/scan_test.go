@@ -108,6 +108,23 @@ func TestLANScanFingerprintsProtocols(t *testing.T) {
 		}
 		w.WriteHeader(401)
 	})
+	ports["mcp"] = webServer(t, false, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" && r.URL.Path == "/mcp" {
+			w.Header().Set("Content-Type", "text/event-stream")
+			w.Write([]byte("event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"serverInfo\":{\"name\":\"tools-demo\",\"version\":\"1\"}}}\n\n"))
+			return
+		}
+		w.WriteHeader(404)
+	})
+	ports["mcpauth"] = webServer(t, false, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/mcp" {
+			w.Header().Set("WWW-Authenticate", `Bearer realm="mcp-imdb"`)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(401)
+			return
+		}
+		w.WriteHeader(404)
+	})
 	ports["webdav"] = webServer(t, false, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "OPTIONS" {
 			w.Header().Set("DAV", "1, 2")
@@ -208,6 +225,7 @@ func TestLANScanFingerprintsProtocols(t *testing.T) {
 		confirmed     bool
 	}{
 		"jellyfin": {"jellyfin", "jellyfin", true}, "emby": {"emby", "emby", true}, "plex": {"plex", "plex", true},
+		"mcp": {"mcp", "mcp", true}, "mcpauth": {"mcp", "mcp", false},
 		"webdav": {"webdav", "webdav", true}, "authdav": {"webdav", "webdav", false}, "http": {"http", "other_tcp", true},
 		"https": {"https", "other_tcp", true}, "ssh": {"sftp", "sftp", false}, "ftp": {"ftp", "", true},
 		"ftps": {"ftps", "", true}, "smb": {"smb", "smb", true}, "nfs": {"nfs", "other_tcp", true}, "silent": {"other", "other_tcp", false},
@@ -217,6 +235,12 @@ func TestLANScanFingerprintsProtocols(t *testing.T) {
 		if !ok || r.Type != want.kind || r.Service != want.service || r.Confirmed != want.confirmed {
 			t.Errorf("%s: got %+v", name, r)
 		}
+	}
+	if r := got["tcp"+strconv.Itoa(ports["mcp"])]; r.Name != "tools-demo" || r.Path != "/mcp" {
+		t.Errorf("mcp: %+v", r)
+	}
+	if r := got["tcp"+strconv.Itoa(ports["mcpauth"])]; r.Path != "/api/mcp" {
+		t.Errorf("mcp path: %+v", r)
 	}
 	if r := got["tcp"+strconv.Itoa(ports["jellyfin"])]; r.Name != "Home" {
 		t.Errorf("jellyfin name: %+v", r)

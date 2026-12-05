@@ -64,7 +64,7 @@ Jellyfin `127.0.0.1:18096`、SMB `127.0.0.1:445`）。只支持显式服务映�
 也可点「扫描局域网服务」，在后台运行（端口 1–65535 约需 1–3 分钟）：先发现在线主机（NetBIOS、ARP、TCP 探测）
 和自报服务（SSDP/DLNA、Plex GDM、Jellyfin/Emby UDP 7359、mDNS），再对本机和所在私网 /24 网段做所选范围的 TCP 端口扫描，
 同时对相同 UDP 范围做 QUIC 探测，最后逐个识别开放端口的协议：SMB、NFS、FTP/FTPES、隐式 FTPS、SSH/SFTP、HTTP、HTTPS、
-HTTP/3、WebDAV、DLNA、Jellyfin、Emby、Plex。结果点「使用」填入表单；FTP、DLNA 和 UDP 结果只展示、不能映射。保存前不会注册任何服务。
+HTTP/3、WebDAV、DLNA、Jellyfin、Emby、Plex 和 MCP 服务（向 `/mcp`、`/api/mcp` 发送 initialize 请求）。结果点「使用」填入表单；FTP、DLNA 和 UDP 结果只展示、不能映射。保存前不会注册任何服务。
 平台自动分配远程端口，服务注册幂等重试；本地目标地址不上传到 API。
 配置完成后在 `https://openplayx.com/account/` 查看同步结果；同账号的手机、平板无需逐台授权，刷新平台配置后可访问自己的启用服务。
 
@@ -177,7 +177,7 @@ Connector 发布的服务会自动出现在同账号 App 的来源页。用户�
 SHA-256 指纹；入口路径须与服务基础路径一致。指纹应从受信服务配置取得。
 此元数据不包含实际转发目标配置。SMB 当前仍仅远程，安全本地通道单独实施。
 
-服务编辑器还可填写媒体账号（用户名、密码，SMB 另有域；Plex 只填 X-Plex-Token，按密码方式同步），结构与 App 来源同步一致。服务类型与 App 支持远程访问的类型一致：SMB、SFTP、WebDAV、Jellyfin、Emby、Plex。SFTP 可以使用 22 端口，SSH 不会作为普通 TCP 服务发布。FTP 被动模式需要额外的数据端口，因此不提供。
+服务编辑器还可填写媒体账号（用户名、密码，SMB 另有域；Plex 只填 X-Plex-Token，MCP 服务只填 Bearer Token，都按密码方式同步），结构与 App 来源同步一致。服务类型与 App 支持远程访问的类型一致：SMB、SFTP、WebDAV、Jellyfin、Emby、Plex、MCP（App 把 MCP 服务加入 AI → 外部能力；基础路径填 MCP 端点，如 `/mcp`）。SFTP 可以使用 22 端口，SSH 不会作为普通 TCP 服务发布。FTP 被动模式需要额外的数据端口，因此不提供。
 用户名和域明文同步；密码只在经 Space 密钥端到端加密后同步，格式与 App 来源密码相同，
 API 只保存、无法解密。Connector 获得 Space 密钥的方式与手机配对一致：绑定二维码（`v=2`）
 携带 X25519 公钥，批准的 App 用它封装 Space 密钥。已绑定的 Connector 在「设置 → 密码同步 →
