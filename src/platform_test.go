@@ -37,6 +37,9 @@ func TestPlatformPlanUsesVerifiedTLSAndOnlyOwnedServices(t *testing.T) {
 	if common.Transport.ProxyURL != "socks5://127.0.0.1:1082" {
 		t.Fatal("direct transport enabled")
 	}
+	if common.Transport.PoolCount != frpWorkConnPool || frpWorkConnPool < 1 || frpWorkConnPool > 5 {
+		t.Fatalf("work connection pool %d, want %d within frps maxPoolCount 5", common.Transport.PoolCount, frpWorkConnPool)
+	}
 	if strings.Contains(string(plan.FRP), "InsecureSkipVerify") {
 		t.Fatal("unverified TLS")
 	}

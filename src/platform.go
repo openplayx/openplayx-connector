@@ -717,7 +717,7 @@ func platformPlan(profile, node obj, targets []platformTarget) (*Plan, string, s
 		return nil, "", "", err
 	}
 	sing := obj{"log": obj{"disabled": true}, "inbounds": []any{obj{"type": "socks", "tag": "socks", "listen": "127.0.0.1", "listen_port": 1082}}, "outbounds": []any{obj{"type": "vless", "tag": "relay", "server": node["host"], "server_port": number, "uuid": uuid, "tls": obj{"enabled": true, "server_name": node["tlsServerName"]}}}, "route": obj{"final": "relay"}}
-	frp := obj{"serverAddr": "127.0.0.1", "serverPort": control, "user": connector, "loginFailExit": false, "auth": obj{"method": "token", "token": auth, "additionalScopes": []any{"HeartBeats", "NewWorkConns"}}, "transport": obj{"protocol": "tcp", "proxyURL": "socks5://127.0.0.1:1082", "tls": obj{"enable": true, "serverName": node["tlsServerName"], "trustedCaFile": platformCAFile()}}, "log": obj{"to": "console", "level": "error"}}
+	frp := obj{"serverAddr": "127.0.0.1", "serverPort": control, "user": connector, "loginFailExit": false, "auth": obj{"method": "token", "token": auth, "additionalScopes": []any{"HeartBeats", "NewWorkConns"}}, "transport": obj{"protocol": "tcp", "poolCount": frpWorkConnPool, "proxyURL": "socks5://127.0.0.1:1082", "tls": obj{"enable": true, "serverName": node["tlsServerName"], "trustedCaFile": platformCAFile()}}, "log": obj{"to": "console", "level": "error"}}
 	base := platformHash(obj{"sing": sing, "frp": frp})
 	proxies := []any{}
 	services, _ := profile["services"].([]any)

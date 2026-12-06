@@ -350,7 +350,7 @@ func TestRenderedConfigBoundaries(t *testing.T) {
 			}
 		} else {
 			transport := frp["transport"].(obj)
-			if transport["proxyURL"] != "socks5://127.0.0.1:1080" || transport["tls"].(obj)["trustedCaFile"] == "" {
+			if transport["proxyURL"] != "socks5://127.0.0.1:1080" || transport["tls"].(obj)["trustedCaFile"] == "" || canonical(transport["poolCount"]) != strconv.Itoa(frpWorkConnPool) {
 				t.Fatalf("home transport %v", transport)
 			}
 			outbounds := sing["outbounds"].([]any)

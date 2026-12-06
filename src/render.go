@@ -44,6 +44,13 @@ type Plan struct {
 // homeRetry is the delay between Connector sing-box start attempts.
 const homeRetry = 5 * time.Second
 
+// frpWorkConnPool work connections are kept open on the Relay's frps ahead of
+// use: a new App connection then starts at once instead of waiting a round
+// trip to the home (ReqWorkConn -> NewWorkConn), ~110 ms from Asia to a
+// Singapore node. With tcpMux each one is a yamux stream on the existing
+// connection, so idle ones cost no sockets. frps caps it at maxPoolCount (5).
+const frpWorkConnPool = 4
+
 func (s *Store) plan(cfg obj, values obj) (*Plan, error) {
 	if _, err := s.validate(cfg, values); err != nil {
 		return nil, err
@@ -195,7 +202,7 @@ func (s *Store) renderHome(cfg, values obj) (obj, obj, error) {
 	}
 	serverPortFRP, _ := port(frpc["serverPort"])
 	frp := obj{"serverAddr": "127.0.0.1", "serverPort": serverPortFRP, "loginFailExit": false, "auth": frpAuth(values, section(frpc, "auth")["token"]),
-		"transport": obj{"protocol": "tcp", "proxyURL": fmt.Sprintf("socks5://127.0.0.1:%d", socksPort),
+		"transport": obj{"protocol": "tcp", "poolCount": frpWorkConnPool, "proxyURL": fmt.Sprintf("socks5://127.0.0.1:%d", socksPort),
 			"tls": obj{"enable": true, "serverName": frpTLS["serverName"], "trustedCaFile": trusted}},
 		"log": obj{"to": "console", "level": logLevel}, "proxies": proxies}
 	if user := stringValue(frpc["user"]); user != "" {
