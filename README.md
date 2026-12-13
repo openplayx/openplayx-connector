@@ -26,6 +26,10 @@ on a VPS, so the app can reach them from outside.
 
 Connector supports Linux, macOS, FreeBSD and Windows. Linux provides systemd installation. Windows and macOS provide a background desktop mode with a compact browser page. Vendor NAS and Docker deployments are not separately verified. Windows cross-compilation passes; installation and full transport acceptance still require the Windows build node.
 
+## Guided setup (1.0.0)
+
+The platform manager opens **Get started** with three steps: bind a Space from the OpenPlayX app, discover or add an existing home service, then open **Sources → From Connector** on an authorized Space device. The local administrator password, Space binding and service account are explained separately. Connection details, scan ranges and developer environments remain available without interrupting setup. Local component readiness does not replace an app playback check over mobile data. Desktop application icons keep their dark background; browser icons use the transparent Bridge mark.
+
 ## Desktop installation
 
 - **Windows:** run the per-user EXE installer, then open **OpenPlayX Connector** from the Start menu. No administrator rights are required. A portable ZIP is also available; extract it and run `OpenPlayX Connector.exe`. Desktop shortcuts and background startup at sign-in are optional; startup does not open a browser.

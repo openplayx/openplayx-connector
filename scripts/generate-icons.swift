@@ -66,8 +66,7 @@ try fm.createDirectory(at: native, withIntermediateDirectories: true)
 try png(64, desktop: false, foreground: true).write(to: native.appendingPathComponent("icon.png"))
 let web = root.appendingPathComponent("src/web")
 try svg.write(to: web.appendingPathComponent("connector-logo.svg"), atomically: true, encoding: .utf8)
-let icon = svg.replacingOccurrences(of: "<defs>", with: "<rect width=\"1024\" height=\"1024\" rx=\"180\" fill=\"#101115\"/><defs>")
-try icon.write(to: web.appendingPathComponent("connector-icon.svg"), atomically: true, encoding: .utf8)
+try svg.write(to: web.appendingPathComponent("connector-icon.svg"), atomically: true, encoding: .utf8)
 func be32(_ value: Int) -> Data {
     Data((0..<4).reversed().map { UInt8((value >> ($0 * 8)) & 255) })
 }

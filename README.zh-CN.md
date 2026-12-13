@@ -15,6 +15,10 @@
 
 支持 Linux、macOS、FreeBSD 和 Windows。Linux 提供 systemd 安装；macOS / Windows 提供后台运行并自动打开浏览器的桌面模式。厂商 NAS / Docker 尚未专门验收。Windows 已通过交叉编译，完整安装仍需在 Windows 实机验收，构建节点会运行 x64 链路与桌面鉴权测试。
 
+## 引导式设置（1.0.0）
+
+平台模式管理页默认打开「开始使用」：先在 OpenPlayX App 中绑定空间，再发现或手动添加已有的家庭服务，最后在空间内设备的「来源 → 来自 Connector」打开服务。页面分别说明本机管理密码、空间绑定和服务账号的用途。连接详情、扫描范围与开发者环境设置仍可按需展开。本机组件运行不代表外网链路已验收，请使用手机移动网络在 App 中实际打开服务。桌面 App 图标保留黑底，网页图标使用透明底 Bridge 标识。
+
 ## 桌面安装（Windows / macOS）
 
 - **Windows**：运行安装器 EXE（当前用户安装，无需管理员权限），从开始菜单打开 **OpenPlayX Connector**。也提供免安装 ZIP，解压后打开 `OpenPlayX Connector.exe`。可在安装时选择创建桌面快捷方式或登录后自动启动；自动启动不会打开浏览器。

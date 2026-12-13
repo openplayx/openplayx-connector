@@ -37,13 +37,17 @@ function render(state) {
   $('connection').textContent = t(titles[key]);
   $('status-dot').dataset.state = problem ? 'error' : ready ? 'connected' : 'waiting';
   $('connection-detail').textContent = t(hints[key]);
-  $('enrollment').hidden = !state.platform || state.bound || !!state.enrollmentName;
+  $('enrollment').hidden = $('enrollment-details').hidden = !state.platform || state.bound || !!state.enrollmentName;
   $('binding').textContent = t(state.platform ? (state.bound ? 'desktop.bound' : 'desktop.unbound') : 'desktop.manual');
   const node = (state.nodes || []).find(item => item.nodeId === state.nodeId);
   $('node').textContent = node ? node.name : '';
   $('services').replaceChildren();
   const services = (state.services || []).filter(item => !item.deleted);
   $('empty').hidden = services.length > 0;
+  const next = !state.bound && state.platform ? 'bind' : !services.some(item => !item.disabled) ? 'service' : 'app';
+  const copy = {bind:['platform.stepBind','platform.stepBindHint','platform.bindAction','settings'],service:['platform.stepService','platform.stepServiceHint','platform.discoverAction','discovery'],app:['platform.stepApp','platform.stepAppHint','platform.appAction','services']}[next];
+  $('next-title').textContent=t(copy[0]);$('next-hint').textContent=t(copy[1]);$('next-action').textContent=t(copy[2]);$('next-action').href='/#'+copy[3];
+
   for (const service of services) {
     const item = document.createElement('li'), info = document.createElement('div'), name = document.createElement('strong'), type = document.createElement('small'), status = document.createElement('span');
     name.textContent = service.name; type.textContent = service.type;
