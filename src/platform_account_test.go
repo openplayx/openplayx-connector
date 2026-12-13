@@ -74,6 +74,8 @@ func (a *accountAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(200, obj{"status": "approved", "spaceId": "space_a", "keyEnvelope": appEnvelope(a.t, a.key, a.public, "space_a")})
+	case r.URL.Path == "/v1/remote-access/connector/config":
+		reply(200, obj{"connectorId": "connector_a", "spaceId": "space_a", "spaceKeyId": a.key.ID, "schemaVersion": 1, "revision": "1"})
 	case r.URL.Path == "/v1/remote-access/connector/services" && r.Method == "POST":
 		a.posts = append(a.posts, body)
 		a.service = obj{"serviceId": "service_0f0e0d0c-0b0a-4908-8706-050403020100", "connectorId": "connector_a", "name": body["name"], "type": body["type"], "status": body["status"], "sourceDescriptor": body["sourceDescriptor"]}
@@ -307,5 +309,33 @@ func TestPlatformSFTPServicesPublishTheirAccountOnPort22(t *testing.T) {
 	c := d["connection"].(map[string]any)
 	if d["kind"] != "sftp" || d["application"].(map[string]any)["scheme"] != "sftp" || c["username"] != "alice" || c["secret"] == nil {
 		t.Fatalf("descriptor %v", d)
+	}
+}
+
+func TestPlatformDropsSupersededSpaceKeyAfterPasswordReset(t *testing.T) {
+	p, api := accountPlatform(t)
+	ctx := context.Background()
+	if err := p.begin(ctx, "NAS"); err != nil {
+		t.Fatal(err)
+	}
+	api.public = qrPublicKey(t, pairingPayload(p.state.Code, p.state.PairingSeed))
+	_ = p.sync(ctx)
+	password := "nas-password"
+	if err := p.addWithAccount("NAS", "smb", "192.168.1.10", 445, platformAccount{Username: "alice", Password: &password}); err != nil {
+		t.Fatal(err)
+	}
+	_ = p.sync(ctx)
+	if p.state.SpaceKey == nil || p.state.Targets[0].SealedSecret == nil {
+		t.Fatal("fixture not sealed")
+	}
+	api.Lock()
+	api.key = &spaceKey{ID: "BBBBBBBBBBBBBBBBBBBBBB", Bytes: make([]byte, 32)}
+	api.Unlock()
+	_ = p.sync(ctx)
+	if p.state.SpaceKey != nil || p.state.Targets[0].SealedSecret != nil {
+		t.Fatal("superseded key retained")
+	}
+	if p.state.Targets[0].Password != password {
+		t.Fatal("local service credential lost")
 	}
 }

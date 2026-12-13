@@ -568,14 +568,6 @@ func (p *connectorPlatform) sync(ctx context.Context) error {
 		}
 	}
 	p.claimSpaceKey(ctx)
-	if err := p.synchronizeTargets(ctx); err != nil {
-		if err.Error() == "unauthorized" {
-			_ = p.runtime.Stop()
-			p.planHash = ""
-			p.baseHash = ""
-		}
-		return err
-	}
 	profile, status, err := p.request(ctx, "/connector/config", p.state.MachineToken, nil, "")
 	if err != nil {
 		if status == 401 || status == 403 {
@@ -595,6 +587,24 @@ func (p *connectorPlatform) sync(ctx context.Context) error {
 	}
 	if profile["connectorId"] != p.state.ConnectorID || stringValue(profile["accountId"]) != p.state.UserID || stringValue(profile["spaceId"]) != p.state.SpaceID {
 		return errors.New("profile_identity_mismatch")
+	}
+	if kid, ok := profile["spaceKeyId"].(string); ok && kid != "" && p.state.SpaceKey != nil && p.state.SpaceKey.ID != kid {
+		p.state.SpaceKey = nil
+		for i := range p.state.Targets {
+			p.state.Targets[i].SealedSecret = nil
+			p.state.Targets[i].SecretTag = ""
+		}
+		if err = p.save(); err != nil {
+			return err
+		}
+	}
+	if err := p.synchronizeTargets(ctx); err != nil {
+		if err.Error() == "unauthorized" {
+			_ = p.runtime.Stop()
+			p.planHash = ""
+			p.baseHash = ""
+		}
+		return err
 	}
 	if version, ok := intValue(profile["schemaVersion"]); !ok || version != 1 {
 		return errors.New("unsupported_profile")
