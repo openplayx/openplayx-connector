@@ -9,6 +9,7 @@ import (
 	"os/user"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -17,8 +18,6 @@ import (
 func serviceUnit() string { return binaryName() + ".service" }
 
 func unitPath() string { return filepath.Join("/etc/systemd/system", serviceUnit()) }
-
-func serviceInstalled() bool { return runtime.GOOS == "linux" && exists(unitPath()) }
 
 // Units of the previous Python deployment, migrated away by install.
 func legacyUnits() []string {
@@ -32,11 +31,16 @@ func systemctl(args ...string) error {
 	return command.Run()
 }
 
-func requireRootLinux() error {
-	if runtime.GOOS != "linux" || os.Geteuid() != 0 {
-		return errors.New("requires Linux, systemd and root")
+// requireServiceManager returns the host's init system for a root command.
+func requireServiceManager() (serviceManager, error) {
+	manager, err := detectServiceManager(runtime.GOOS)
+	if err != nil {
+		return nil, err
 	}
-	return nil
+	if os.Geteuid() != 0 {
+		return nil, errors.New("requires root")
+	}
+	return manager, nil
 }
 
 type installOptions struct {
@@ -48,7 +52,7 @@ func installFlags(name string) installOptions {
 	flags, directory := newFlags(name)
 	prefix := flags.String("prefix", "/opt/openplayx-"+role, "installation prefix for binary releases")
 	enableLAN := flags.Bool("enable-lan", false, "Connector only: migrate an existing loopback configuration to LAN access")
-	platform := flags.Bool("platform", false, "Connector only: run the service in platform account mode (systemd drop-in)")
+	platform := flags.Bool("platform", false, "Connector only: run the service in platform account mode")
 	enroll := flags.String("enroll", "", "Connector only: import a pre-registration file from the account page (implies --platform)")
 	_ = flags.Parse(os.Args[2:])
 	return installOptions{directory: *directory, prefix: *prefix, enroll: *enroll, enableLAN: *enableLAN, platform: *platform || *enroll != ""}
@@ -93,17 +97,8 @@ WantedBy=multi-user.target
 func ensureAccount() (int, int, error) {
 	name := binaryName()
 	if _, err := user.Lookup(name); err != nil {
-		// The previous Python installer created a system group of this name
-		// for its components; reuse it instead of failing on --user-group.
-		group := []string{"--user-group"}
-		if _, err := user.LookupGroup(name); err == nil {
-			group = []string{"--gid", name}
-		}
-		args := append([]string{"--system"}, group...)
-		args = append(args, "--no-create-home", "--home-dir", "/nonexistent", "--shell", "/usr/sbin/nologin", name)
-		command := exec.Command("useradd", args...)
-		if output, err := command.CombinedOutput(); err != nil {
-			return 0, 0, fmt.Errorf("useradd: %v: %s", err, strings.TrimSpace(string(output)))
+		if err := createAccount(name); err != nil {
+			return 0, 0, err
 		}
 	}
 	account, err := user.Lookup(name)
@@ -166,9 +161,82 @@ func switchLink(link, target string) error {
 // rather than a release of the previous Python deployment.
 func isGoRelease(directory string) bool { return exists(filepath.Join(directory, binaryName())) }
 
-func waitActive() error {
+// waitActive confirms that a restarted service really runs. systemd reports a
+// crashing service itself; the supervisors of the other systems count as
+// "running" while they respawn it, so there the manager port must also answer.
+func waitActive(manager serviceManager, directory string) error {
 	time.Sleep(2 * time.Second)
-	return systemctl("is-active", "--quiet", serviceUnit())
+	if _, systemd := manager.(systemdService); systemd {
+		return manager.active()
+	}
+	var err error
+	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(time.Second) {
+		if err = checkManager(directory); err == nil {
+			return manager.active()
+		}
+	}
+	return err
+}
+
+// commandLink is the convenience path of the installed binary.
+func commandLink() string {
+	directory := "/usr/local/bin"
+	if isOpenWrt() { // not in PATH there
+		directory = "/usr/bin"
+	}
+	return filepath.Join(directory, binaryName())
+}
+
+// requireFreeSpace refuses an install that would fill a small flash device,
+// before anything is written.
+func requireFreeSpace(directory string) error {
+	source, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	info, err := os.Stat(source)
+	if err != nil {
+		return err
+	}
+	const margin = 4 << 20
+	free, err := freeSpace(directory)
+	if err == nil && free < uint64(info.Size())+margin {
+		return fmt.Errorf("not enough space in %s: %d MiB free, %d MiB needed; choose another disk with --prefix", directory, free>>20, (uint64(info.Size())+margin)>>20)
+	}
+	return nil
+}
+
+// makeTraversable creates path and gives every directory it had to create mode
+// 0755 despite the 077 umask: systems without /opt would otherwise get one the
+// service account cannot enter. Existing directories keep their mode.
+func makeTraversable(path string) error {
+	if exists(path) {
+		return nil
+	}
+	if parent := filepath.Dir(path); parent != path {
+		if err := makeTraversable(parent); err != nil {
+			return err
+		}
+	}
+	if err := os.Mkdir(path, 0o755); err != nil {
+		return err
+	}
+	return os.Chmod(path, 0o755)
+}
+
+// pruneReleases keeps only the given releases. systemd hosts keep all of
+// them as before; the other hosts are often routers with little flash.
+func pruneReleases(releases string, keep ...string) {
+	entries, err := os.ReadDir(releases)
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		path := filepath.Join(releases, entry.Name())
+		if resolved, err := filepath.EvalSymlinks(path); err == nil && !slices.Contains(keep, resolved) && isGoRelease(path) {
+			_ = os.RemoveAll(path)
+		}
+	}
 }
 
 func cmdInstall(_ []string) error {
@@ -179,7 +247,8 @@ func cmdInstall(_ []string) error {
 	if options.platform && role != roleConnector {
 		return errors.New("--platform and --enroll are only supported by Connector")
 	}
-	if err := requireRootLinux(); err != nil {
+	manager, err := requireServiceManager()
+	if err != nil {
 		return err
 	}
 	directory, err := filepath.Abs(options.directory)
@@ -224,7 +293,10 @@ func cmdInstall(_ []string) error {
 		return err
 	}
 	releases := filepath.Join(prefix, "releases")
-	if err = os.MkdirAll(releases, 0o755); err != nil {
+	if err = makeTraversable(releases); err != nil {
+		return err
+	}
+	if err = requireFreeSpace(releases); err != nil {
 		return err
 	}
 	release := filepath.Join(releases, strconv.FormatInt(time.Now().UnixNano(), 10))
@@ -239,6 +311,7 @@ func cmdInstall(_ []string) error {
 		}
 	}
 	if err = copyExecutable(filepath.Join(release, binaryName())); err != nil {
+		_ = os.RemoveAll(release)
 		return err
 	}
 	current := filepath.Join(prefix, "current")
@@ -253,19 +326,26 @@ func cmdInstall(_ []string) error {
 	// Stop the previous Python units (same ports) but keep their unit files
 	// until the new service is confirmed active, so a failure can restore them.
 	legacy := []string{}
-	for _, unit := range legacyUnits() {
-		path := filepath.Join("/etc/systemd/system", unit)
-		if exists(path) {
-			legacy = append(legacy, unit)
+	_, systemd := manager.(systemdService)
+	if systemd {
+		for _, unit := range legacyUnits() {
+			if exists(filepath.Join("/etc/systemd/system", unit)) {
+				legacy = append(legacy, unit)
+			}
 		}
 	}
 	for _, unit := range legacy {
 		_ = systemctl("disable", "--now", unit)
 	}
-	if err = os.WriteFile(unitPath(), []byte(unitText(prefix, store.dir)), 0o644); err != nil {
+	spec := serviceSpec{prefix: prefix, directory: store.dir, platform: options.platform || keepsPlatformMode(manager)}
+	oldDefinition, _ := os.ReadFile(manager.path())
+	if err = os.MkdirAll(filepath.Dir(manager.path()), 0o755); err != nil {
 		return err
 	}
-	if options.platform {
+	if err = writeDefinition(manager, []byte(manager.definition(spec))); err != nil {
+		return err
+	}
+	if options.platform && systemd {
 		// A drop-in survives later install/update runs without --platform.
 		if err = os.MkdirAll(filepath.Dir(platformDropIn()), 0o755); err != nil {
 			return err
@@ -277,15 +357,15 @@ func cmdInstall(_ []string) error {
 	if err = switchLink(current, release); err != nil {
 		return err
 	}
-	started := systemctl("daemon-reload")
+	started := manager.reload()
 	if started == nil {
-		started = systemctl("enable", serviceUnit())
+		started = manager.enable()
 	}
 	if started == nil {
-		started = systemctl("restart", serviceUnit())
+		started = manager.restart()
 	}
 	if started == nil {
-		started = waitActive()
+		started = waitActive(manager, store.dir)
 	}
 	if started != nil {
 		if oldTarget != "" {
@@ -294,23 +374,40 @@ func cmdInstall(_ []string) error {
 			_ = os.Remove(current)
 		}
 		if previous != "" {
-			_ = systemctl("restart", serviceUnit())
+			if len(oldDefinition) > 0 {
+				_ = writeDefinition(manager, oldDefinition)
+				_ = manager.reload()
+			}
+			_ = manager.restart()
 		} else {
-			_ = systemctl("disable", "--now", serviceUnit())
-			_ = os.Remove(unitPath())
-			_ = systemctl("daemon-reload")
+			manager.disable()
+			_ = os.Remove(manager.path())
+			_ = manager.reload()
 			for _, unit := range legacy {
 				_ = systemctl("enable", "--now", unit)
 			}
 		}
-		return fmt.Errorf("service failed to start; previous installation restored (see journalctl -u %s)", serviceUnit())
+		if release != oldTarget {
+			_ = os.RemoveAll(release)
+		}
+		return fmt.Errorf("service failed to start; previous installation restored (logs: %s)", manager.logs())
 	}
 	if previous != "" {
 		_ = switchLink(filepath.Join(prefix, "previous"), previous)
 	}
+	if !systemd {
+		active, _ := filepath.EvalSymlinks(current)
+		pruneReleases(releases, active, previous)
+	}
+	if isOpenWrt() {
+		// sysupgrade keeps the listed files. The binary is left out: it would
+		// not fit the RAM-backed backup of small devices.
+		keep := store.dir + "/\n" + manager.path() + "\n"
+		_ = os.WriteFile(filepath.Join("/lib/upgrade/keep.d", binaryName()), []byte(keep), 0o644)
+	}
 	// Convenience command path for status/apply/check; only replaced when it
 	// is absent or already ours.
-	command := filepath.Join("/usr/local/bin", binaryName())
+	command := commandLink()
 	if target, err := os.Readlink(command); err != nil && !exists(command) || err == nil && strings.HasPrefix(target, prefix+"/") {
 		_ = switchLink(command, filepath.Join(current, binaryName()))
 	}
@@ -321,7 +418,7 @@ func cmdInstall(_ []string) error {
 		_ = systemctl("daemon-reload")
 		fmt.Println("Removed previous Python units:", strings.Join(legacy, ", "))
 	}
-	fmt.Printf("Installed %s %s as %s (config %s).\n", binaryName(), version, serviceUnit(), store.dir)
+	fmt.Printf("Installed %s %s as %s (config %s).\n", binaryName(), version, manager.name()+" service", store.dir)
 	if options.enroll != "" {
 		fmt.Println("Pre-registration staged: the service claims its platform identity within seconds; check https://openplayx.com/account/connectors.")
 	}
@@ -334,7 +431,8 @@ func cmdInstall(_ []string) error {
 func cmdRollback(_ []string) error {
 	options := installFlags("rollback")
 	prefixFlag := &options.prefix
-	if err := requireRootLinux(); err != nil {
+	manager, err := requireServiceManager()
+	if err != nil {
 		return err
 	}
 	prefix, err := filepath.Abs(*prefixFlag)
@@ -349,13 +447,13 @@ func cmdRollback(_ []string) error {
 	if err = switchLink(filepath.Join(prefix, "current"), previous); err != nil {
 		return err
 	}
-	if err = systemctl("restart", serviceUnit()); err == nil {
-		err = waitActive()
+	if err = manager.restart(); err == nil {
+		err = waitActive(manager, options.directory)
 	}
 	if err != nil {
 		if current != "" {
 			_ = switchLink(filepath.Join(prefix, "current"), current)
-			_ = systemctl("restart", serviceUnit())
+			_ = manager.restart()
 		}
 		return errors.New("previous release failed to start; current release restored")
 	}
@@ -369,31 +467,44 @@ func cmdRollback(_ []string) error {
 func cmdUninstall(_ []string) error {
 	options := installFlags("uninstall")
 	prefixFlag := &options.prefix
-	if err := requireRootLinux(); err != nil {
+	manager, err := requireServiceManager()
+	if err != nil {
 		return err
 	}
-	_ = systemctl("disable", "--now", serviceUnit())
-	_ = os.Remove(unitPath())
-	command := filepath.Join("/usr/local/bin", binaryName())
+	manager.disable()
+	_ = os.Remove(manager.path())
+	_ = os.Remove(filepath.Join("/lib/upgrade/keep.d", binaryName()))
+	command := commandLink()
 	if target, err := os.Readlink(command); err == nil && strings.HasPrefix(target, *prefixFlag+"/") {
 		_ = os.Remove(command)
 	}
-	_ = systemctl("daemon-reload")
+	_ = manager.reload()
 	fmt.Println("Service removed. Configuration, credentials and releases preserved at", *prefixFlag, "and the config directory.")
 	return nil
 }
 
-// systemdController applies a revision to the installed service from the
-// CLI: the service starts last-good.json at boot and publishes runtime.json.
-type systemdController struct{ store *Store }
+func writeDefinition(manager serviceManager, data []byte) error {
+	if err := os.WriteFile(manager.path(), data, manager.mode()); err != nil {
+		return err
+	}
+	// The process umask is 077.
+	return os.Chmod(manager.path(), manager.mode())
+}
 
-func (c *systemdController) Restart(cfg obj, plan *Plan) error {
+// serviceController applies a revision to the installed service from the
+// CLI: the service starts last-good.json at boot and publishes runtime.json.
+type serviceController struct {
+	store   *Store
+	manager serviceManager
+}
+
+func (c *serviceController) Restart(cfg obj, plan *Plan) error {
 	if err := atomicWrite(c.store.file("last-good.json"), cfg); err != nil {
 		return err
 	}
 	restoreOwnership(c.store.dir)
 	since := time.Now().UnixNano()
-	if err := systemctl("restart", serviceUnit()); err != nil {
+	if err := c.manager.restart(); err != nil {
 		return err
 	}
 	deadline := time.Now().Add(90 * time.Second)
@@ -423,9 +534,9 @@ func (c *systemdController) Restart(cfg obj, plan *Plan) error {
 	return errors.New("timed out waiting for components")
 }
 
-func (c *systemdController) Stop() error {
+func (c *serviceController) Stop() error {
 	_ = os.Remove(c.store.file("last-good.json"))
-	return systemctl("restart", serviceUnit())
+	return c.manager.restart()
 }
 
-func (c *systemdController) Components() map[string]string { return c.store.recordedComponents() }
+func (c *serviceController) Components() map[string]string { return c.store.recordedComponents() }

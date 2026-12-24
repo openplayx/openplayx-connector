@@ -1,0 +1,70 @@
+name: Container image
+
+# Jenkins publishes the GitHub Release; this then publishes the same version as an image.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag, for example v1.0.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: container-image
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      IMAGE: ghcr.io/openplayx/openplayx-connector
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+          persist-credentials: false
+
+      - name: Check the release
+        run: |
+          [ "$TAG" = "v$(cat VERSION)" ] || { echo "::error::tag $TAG does not match VERSION $(cat VERSION)"; exit 1; }
+          [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease -q '.isDraft or .isPrerelease')" = false ] ||
+            { echo "::error::$TAG is not a published production release"; exit 1; }
+          # Republishing an older version must not move "latest" back.
+          newest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name)"
+          if [ "$TAG" = "$newest" ]; then echo "LATEST=true"; else echo "LATEST=false"; fi >> "$GITHUB_ENV"
+
+      - name: Build and start the image
+        run: |
+          docker buildx create --use
+          scripts/build-image.sh
+          docker run -d --name smoke "$IMAGE:${TAG#v}"
+          for _ in $(seq 30); do
+            if docker exec smoke openplayx-connector healthcheck; then exit 0; fi
+            sleep 1
+          done
+          docker logs smoke
+          exit 1
+
+      - name: Publish every architecture
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          scripts/build-image.sh --push
+          docker logout ghcr.io
+
+      - name: Check that anyone can pull it
+        run: |
+          token="$(curl -fsS "https://ghcr.io/token?scope=repository:${IMAGE#ghcr.io/}:pull" | jq -r .token)" || token=
+          curl -fsS -o /dev/null -H "Authorization: Bearer $token" \
+            -H 'Accept: application/vnd.oci.image.index.v1+json' \
+            "https://ghcr.io/v2/${IMAGE#ghcr.io/}/manifests/${TAG#v}" ||
+            { echo "::error::The image was pushed but is not public. Set the package to Public in its GitHub settings, then run this again."; exit 1; }

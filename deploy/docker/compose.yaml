@@ -1,0 +1,26 @@
+# OpenPlayX Connector for NAS and other Docker hosts (Linux).
+# Manager: http://<host LAN IP>:9080
+services:
+  connector:
+    image: ghcr.io/openplayx/openplayx-connector:latest
+    container_name: openplayx-connector
+    restart: unless-stopped
+    # Host networking lets the LAN scan see your network and services on this
+    # machine (127.0.0.1). For Docker Desktop see README.md in this directory.
+    network_mode: host
+    environment:
+      TZ: ${TZ:-UTC}
+      # Owner of ./data; any ordinary (non-root) account.
+      PUID: ${PUID:-10001}
+      PGID: ${PGID:-10001}
+      # Change it when another program already uses 9080.
+      OPENPLAYX_CONNECTOR_PORT: ${OPENPLAYX_CONNECTOR_PORT:-9080}
+    volumes:
+      - ./data:/data
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # Used once at start to own ./data and leave root.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    logging:
+      options: {max-size: 5m, max-file: "3"}

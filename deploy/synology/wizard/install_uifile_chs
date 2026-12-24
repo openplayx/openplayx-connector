@@ -1,0 +1,12 @@
+[{
+  "step_title": "管理员密码",
+  "items": [{
+    "type": "password",
+    "desc": "用于登录 Connector 管理页 http://NAS:9080，与 DSM 账号和空间密码相互独立。",
+    "subitems": [{
+      "key": "wizard_password",
+      "desc": "密码（至少 16 个字符）",
+      "validator": {"allowBlank": false, "minLength": 16, "maxLength": 256}
+    }]
+  }]
+}]

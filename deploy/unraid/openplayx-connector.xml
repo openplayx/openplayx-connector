@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>openplayx-connector</Name>
+  <Repository>ghcr.io/openplayx/openplayx-connector:latest</Repository>
+  <Registry>https://github.com/openplayx/openplayx-connector</Registry>
+  <Network>host</Network>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/openplayx/openplayx-connector/issues</Support>
+  <Project>https://openplayx.com</Project>
+  <Overview>Reach the home media services you choose (SMB, Jellyfin, Emby, Plex, WebDAV, SFTP) from the OpenPlayX app, wherever you are. Open the WebUI, set a password, then bind your Space.</Overview>
+  <Category>MediaServer: Network:Other</Category>
+  <WebUI>http://[IP]:[PORT:9080]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/openplayx/openplayx-connector/main/deploy/desktop/linux-icon.png</Icon>
+  <Config Name="Configuration" Target="/data" Default="/mnt/user/appdata/openplayx-connector" Mode="rw" Description="Space binding and credentials; keep private" Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="Administrator password" Target="OPENPLAYX_CONNECTOR_ADMIN_PASSWORD" Default="" Description="First manager password, 16 characters or more. Used only while none is set." Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="PUID" Target="PUID" Default="99" Description="Account that owns the configuration" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="PGID" Target="PGID" Default="100" Description="Group that owns the configuration" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+</Container>

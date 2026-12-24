@@ -1,0 +1,17 @@
+name: OpenPlayX Connector
+version: "1.0.1"
+slug: openplayx_connector
+description: Reach the home media services you choose from the OpenPlayX app
+url: https://github.com/openplayx/openplayx-connector
+image: ghcr.io/openplayx/openplayx-connector
+arch: [amd64, aarch64]
+startup: application
+boot: auto
+init: false
+host_network: true
+webui: http://[HOST]:9080/
+watchdog: tcp://[HOST]:9080
+# State lives in /data, which Home Assistant keeps and backs up.
+environment:
+  # Add-on users have no shell; the first credential appears in the log.
+  OPENPLAYX_CONNECTOR_PRINT_BOOTSTRAP: "1"

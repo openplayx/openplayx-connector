@@ -54,3 +54,29 @@ func syncDir(directory string) error {
 }
 
 func desktopInstallMarker() (func(), error) { return func() {}, nil }
+
+// freeSpace returns the bytes available to unprivileged writers.
+func freeSpace(directory string) (uint64, error) {
+	var stat syscall.Statfs_t
+	if err := syscall.Statfs(directory, &stat); err != nil {
+		return 0, err
+	}
+	return uint64(stat.Bavail) * uint64(stat.Bsize), nil
+}
+
+// dropPrivileges permanently switches every thread to an ordinary account.
+func dropPrivileges(uid, gid int) error {
+	if err := syscall.Setgroups([]int{gid}); err != nil {
+		return err
+	}
+	if err := syscall.Setgid(gid); err != nil {
+		return err
+	}
+	if err := syscall.Setuid(uid); err != nil {
+		return err
+	}
+	if syscall.Setuid(0) == nil {
+		return syscall.EPERM
+	}
+	return nil
+}

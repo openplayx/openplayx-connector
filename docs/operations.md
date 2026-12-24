@@ -75,3 +75,19 @@ Each relay instance currently serves one home, and several services share the
 app identity. Isolating several people or homes needs separate identities and
 an frp server authorization mechanism; do not treat the shared token as
 multi-tenant control.
+
+### Hosts without systemd
+
+`install`, `update`, `rollback` and `uninstall` are the same everywhere. Only the
+service commands differ:
+
+| Service manager | Status / restart | Logs |
+|---|---|---|
+| OpenWrt (procd) | `/etc/init.d/openplayx-connector status` / `restart` | `logread -e openplayx-connector` |
+| OpenRC (Alpine) | `rc-service openplayx-connector status` / `restart` | `/var/log/openplayx-connector.log` |
+| SysV init | `service openplayx-connector status` / `restart` | `/var/log/openplayx-connector.log` |
+| FreeBSD rc.d | `service openplayx_connector status` / `restart` | `/var/log/openplayx-connector.log` |
+| Container | `docker compose ps` / `docker compose restart` | `docker compose logs` |
+
+Lost first password: `openplayx-connector set-password` reads a new one from
+standard input. In a container run it with `docker compose exec`.

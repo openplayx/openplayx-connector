@@ -35,3 +35,17 @@ VPS 仅开放已选代理 TCP 端口。frps 控制端口、媒体映射均回环
 已知上游问题：frp 0.65.0 的 frpc 在停止时有两处无锁读写（`go test -race` 可见，位于 frp 自身代码），只在 Connector 应用新修订或停止服务时触发。
 
 每个 relay 实例当前对应一个家庭，多个服务共用 App 身份。需要多人或多家庭隔离时应增加独立身份与 frp 服务端授权机制，不要把共享 token 当作多租户控制。
+
+### 没有 systemd 的主机
+
+`install`、`update`、`rollback`、`uninstall` 在各系统上用法相同，只有服务命令不同：
+
+| 服务管理器 | 状态 / 重启 | 日志 |
+|---|---|---|
+| OpenWrt（procd） | `/etc/init.d/openplayx-connector status` / `restart` | `logread -e openplayx-connector` |
+| OpenRC（Alpine） | `rc-service openplayx-connector status` / `restart` | `/var/log/openplayx-connector.log` |
+| SysV init | `service openplayx-connector status` / `restart` | `/var/log/openplayx-connector.log` |
+| FreeBSD rc.d | `service openplayx_connector status` / `restart` | `/var/log/openplayx-connector.log` |
+| 容器 | `docker compose ps` / `docker compose restart` | `docker compose logs` |
+
+忘记首次密码时，`openplayx-connector set-password` 从标准输入读取新密码；容器中通过 `docker compose exec` 执行。

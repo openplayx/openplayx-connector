@@ -235,7 +235,7 @@ func validPlatformTarget(name, kind, host string, port int) error {
 		return errors.New("invalid_service")
 	}
 	// SSH on 22 is published only as an explicit SFTP service.
-	if port == 9080 || port == 9082 || port == 1080 || port == 1082 || port == 22 && kind != "sftp" {
+	if port == managementPort || port == 9080 || port == 9082 || port == 1080 || port == 1082 || port == 22 && kind != "sftp" {
 		return errors.New("management_port_denied")
 	}
 	return nil

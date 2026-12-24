@@ -1,0 +1,4 @@
+# Lets Home Assistant use this repository as an add-on repository.
+name: OpenPlayX
+url: https://github.com/openplayx/openplayx-connector
+maintainer: OpenPlayX

@@ -24,7 +24,20 @@ on a VPS, so the app can reach them from outside.
 - **Web configuration**, opened directly by IP inside the home network, with
   admin login, draft validation, separate save and apply, backups and recovery.
 
-Connector supports Linux, macOS, FreeBSD and Windows. Linux provides systemd installation. Windows and macOS provide a background desktop mode with a compact browser page. Vendor NAS and Docker deployments are not separately verified. Windows cross-compilation passes; installation and full transport acceptance still require the Windows build node.
+Connector supports Windows, macOS, Linux and FreeBSD, plus NAS and other Docker hosts:
+
+| Host | How to install | Status |
+|---|---|---|
+| Windows, macOS | Desktop installer (below) | Released |
+| Linux with systemd (Debian, Ubuntu, Raspberry Pi OS, Armbian, …) | `sudo ./openplayx-connector install --platform` | Install, update, rollback tested in a container |
+| OpenWrt and derivatives | Same command as root; state is kept in `/etc/openplayx-connector` | Tested with 24.10 and snapshot root file systems; needs about 40 MB free per installed version |
+| Alpine (OpenRC), SysV init distributions | Same command | Tested in a container |
+| FreeBSD | Same command (rc.d service) | Compiled, not yet run on FreeBSD |
+| Any Docker host, QNAP, TrueNAS, UGREEN, fnOS | [Container image](deploy/docker/README.md) | Image tested; NAS systems not yet |
+| Synology DSM 7 | Container Manager, or a `.spk` built with `scripts/package-synology.py` | Scripts tested outside DSM only |
+| Unraid, Home Assistant | [Template](deploy/unraid/openplayx-connector.xml), [add-on](deploy/home-assistant/openplayx_connector) | Not yet tested on the real systems |
+
+Linux builds: amd64, arm64, armv7, armv6, armv5, 386, riscv64, loong64, mips, mipsle, mips64, mips64le. After an OpenWrt `sysupgrade` run `install` again: settings are kept, the program is not. Windows installation and full transport acceptance still require the Windows build node.
 
 ## Guided setup (1.0.0)
 

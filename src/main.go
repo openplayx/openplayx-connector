@@ -33,8 +33,17 @@ const (
 func binaryName() string { return "openplayx-" + role }
 
 func defaultConfigDir() string {
+	if directory := os.Getenv("OPENPLAYX_CONNECTOR_CONFIG_DIR"); directory != "" && role == roleConnector {
+		return directory
+	}
 	if role == roleConnector && (runtime.GOOS == "windows" || runtime.GOOS == "darwin") {
 		return desktopConfigDir()
+	}
+	switch {
+	case runtime.GOOS == "linux" && isOpenWrt():
+		return "/etc/openplayx-" + role // /var is a RAM disk
+	case runtime.GOOS == "freebsd" && !exists("/var/lib/openplayx-"+role):
+		return "/var/db/openplayx-" + role
 	}
 	return "/var/lib/openplayx-" + role
 }
@@ -50,21 +59,25 @@ Commands:
   managed          run a centrally managed Relay node
   desktop          start the desktop tray/menu bar and browser manager
   serve            run the Web manager and the embedded sing-box/%[5]s (default)
-  apply            apply the saved revision to the installed systemd service
+  apply            apply the saved revision to the installed service
   status           print saved/applied revision and component state
   check            validate the saved configuration with the embedded upstream checks
   render           write derived sing-box/%[5]s configuration for inspection
-  renew-bootstrap  issue a new 15 minute local bootstrap credential
+  renew-bootstrap  issue a new 15 minute local bootstrap credential (--print shows it)
+  set-password     set the local administrator password from standard input
+  container        container image entry point: drop root, then serve
+  healthcheck      exit 0 while the manager is reachable on this host
 `, binaryName(), version, singBoxVersion, frpVersion, map[string]string{roleRelay: "frps", roleConnector: "frpc"}[role])
 	if role == roleRelay {
 		fmt.Fprintln(os.Stderr, "  pair             create relay/, connector/ and app.json for a new deployment")
 	} else {
 		fmt.Fprintln(os.Stderr, "  enable-lan       save LAN management access for an existing configuration")
 	}
-	fmt.Fprintf(os.Stderr, `  install          install or update this binary as a systemd service (Linux, root)
+	fmt.Fprintf(os.Stderr, `  install          install or update this binary as a service (systemd, OpenWrt,
+                   OpenRC, SysV init or FreeBSD rc.d; root)
   update           same as install
   rollback         switch the service back to the previous installed binary
-  uninstall        remove the systemd service, keeping configuration and releases
+  uninstall        remove the service, keeping configuration and releases
   version          print versions
 
 Run "%s <command> -h" for flags.
@@ -72,7 +85,7 @@ Run "%s <command> -h" for flags.
 	if role == roleConnector {
 		fmt.Fprintf(os.Stderr, `
 Pre-registration (file downloaded from https://openplayx.com/account/connectors):
-  sudo %[1]s install --enroll FILE                 Linux/systemd service
+  sudo %[1]s install --enroll FILE                 installed service
   %[1]s serve --enroll FILE --config-dir DIR   foreground (macOS, FreeBSD, others)
 `, binaryName())
 	}
@@ -109,6 +122,12 @@ func main() {
 		err = cmdCheck(command, args)
 	case "renew-bootstrap":
 		err = cmdRenewBootstrap(args)
+	case "set-password":
+		err = cmdSetPassword(args)
+	case "container":
+		err = cmdContainer(args)
+	case "healthcheck":
+		err = cmdHealthcheck(args)
 	case "enable-lan":
 		err = cmdEnableLAN(args)
 	case "pair":
@@ -222,6 +241,9 @@ func cmdServe(args []string) error {
 		management = store.blank()["management"].(obj)
 		management["listen"] = "127.0.0.1"
 		fmt.Println("Configuration unavailable; using authenticated loopback recovery. Original files preserved.")
+	}
+	if management, err = applyEnvironment(management); err != nil {
+		return err
 	}
 	if *desktop {
 		management = cloneObj(management)
@@ -349,14 +371,15 @@ func cmdApply(args []string) error {
 		return err
 	}
 	defer done()
-	if !serviceInstalled() {
-		return errors.New("the systemd service is not installed; apply from the running Web manager instead")
+	manager := installedServiceManager()
+	if manager == nil {
+		return errors.New("the service is not installed; apply from the running Web manager instead")
 	}
 	cfg, err := store.load()
 	if err != nil {
 		return err
 	}
-	result, err := store.apply(cfg["revision"], &systemdController{store: store})
+	result, err := store.apply(cfg["revision"], &serviceController{store: store, manager: manager})
 	if err != nil {
 		return err
 	}
@@ -422,6 +445,7 @@ func cmdCheck(command string, args []string) error {
 
 func cmdRenewBootstrap(args []string) error {
 	flags, directory := newFlags("renew-bootstrap")
+	show := flags.Bool("print", false, "print the credential instead of only writing it to the private directory")
 	_ = flags.Parse(args)
 	store, done, err := openStore(*directory)
 	if err != nil {
@@ -430,6 +454,14 @@ func cmdRenewBootstrap(args []string) error {
 	defer done()
 	if err = NewAdmin(store.dir).bootstrap(true); err != nil {
 		return err
+	}
+	if *show {
+		token, err := os.ReadFile(store.file("bootstrap-token"))
+		if err != nil {
+			return err
+		}
+		fmt.Println(strings.TrimSpace(string(token)))
+		return nil
 	}
 	fmt.Println("Renewed local bootstrap credential file; expires in 15 minutes.")
 	return nil

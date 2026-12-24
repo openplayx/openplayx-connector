@@ -1,0 +1,11 @@
+#!/bin/sh
+# The wizard password arrives in the environment and is passed on stdin only.
+if [ "$SYNOPKG_PKG_STATUS" = INSTALL ] && [ -n "$wizard_password" ]; then
+	umask 077
+	mkdir -p "$SYNOPKG_PKGVAR/state"
+	if [ ! -f "$SYNOPKG_PKGVAR/state/admin.json" ]; then
+		printf '%s\n' "$wizard_password" |
+			"$SYNOPKG_PKGDEST/bin/openplayx-connector" set-password --config-dir "$SYNOPKG_PKGVAR/state" || exit 1
+	fi
+fi
+exit 0

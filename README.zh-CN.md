@@ -13,7 +13,20 @@
 - **只转发明确配置的服务**：不开放整个家庭网段或 NAS 管理端口。
 - **Web 配置管理**：在家庭局域网内直接用 IP 打开，带管理员登录、草稿校验、保存/应用分离、备份与恢复。
 
-支持 Linux、macOS、FreeBSD 和 Windows。Linux 提供 systemd 安装；macOS / Windows 提供后台运行并自动打开浏览器的桌面模式。厂商 NAS / Docker 尚未专门验收。Windows 已通过交叉编译，完整安装仍需在 Windows 实机验收，构建节点会运行 x64 链路与桌面鉴权测试。
+支持 Windows、macOS、Linux 和 FreeBSD，也支持 NAS 等 Docker 主机：
+
+| 主机 | 安装方式 | 验证情况 |
+|---|---|---|
+| Windows、macOS | 桌面安装包（见下文） | 已发布 |
+| 带 systemd 的 Linux（Debian、Ubuntu、树莓派系统、Armbian 等） | `sudo ./openplayx-connector install --platform` | 已在容器中测试安装、更新和回滚 |
+| OpenWrt 及衍生系统 | 以 root 执行同一命令，配置保存在 `/etc/openplayx-connector` | 已用 24.10 和开发版根文件系统测试；每个已安装版本约需 40 MB 空间 |
+| Alpine（OpenRC）、SysV init 发行版 | 同一命令 | 已在容器中测试 |
+| FreeBSD | 同一命令（rc.d 服务） | 仅编译通过，未在 FreeBSD 上运行 |
+| Docker 主机、威联通、TrueNAS、绿联、飞牛 | [容器镜像](deploy/docker/README.md) | 镜像已测试，NAS 系统未实测 |
+| 群晖 DSM 7 | Container Manager，或用 `scripts/package-synology.py` 生成 `.spk` | 脚本只在 DSM 之外测试过 |
+| Unraid、Home Assistant | [模板](deploy/unraid/openplayx-connector.xml)、[加载项](deploy/home-assistant/openplayx_connector) | 未在真实系统上测试 |
+
+Linux 架构：amd64、arm64、armv7、armv6、armv5、386、riscv64、loong64、mips、mipsle、mips64、mips64le。OpenWrt 执行 `sysupgrade` 后需重新运行 `install`：配置会保留，程序不会。Windows 完整安装仍需在 Windows 实机验收，构建节点会运行 x64 链路与桌面鉴权测试。
 
 ## 引导式设置（1.0.0）
 

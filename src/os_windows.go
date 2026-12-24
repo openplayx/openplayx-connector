@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"golang.org/x/sys/windows"
 	"os"
 	"os/exec"
@@ -61,3 +62,6 @@ func desktopInstallMarker() (func(), error) {
 	}
 	return func() { _ = windows.CloseHandle(handle) }, nil
 }
+
+func freeSpace(string) (uint64, error) { return 0, errors.New("not supported on Windows") }
+func dropPrivileges(int, int) error    { return errors.New("not supported on Windows") }

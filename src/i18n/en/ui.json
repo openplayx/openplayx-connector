@@ -215,7 +215,7 @@
     "serviceStopped": "Stopped locally, waiting for cloud removal",
     "servicesHint": "Add an existing NAS or media server. Use its address and port as seen from this computer.",
     "servicesTitle": "Local and LAN services",
-    "setPasswordHint": "At least 12 characters. You’ll sign in again after saving.",
+    "setPasswordHint": "At least 16 characters. You’ll sign in again after saving.",
     "setPasswordTitle": "Set the local admin password",
     "signOut": "Sign out of the local manager",
     "signedIn": "Signed in to the local manager.",

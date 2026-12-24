@@ -1,0 +1,12 @@
+[{
+  "step_title": "Administrator password",
+  "items": [{
+    "type": "password",
+    "desc": "Protects the Connector manager at http://NAS:9080. It is separate from your DSM account and your Space.",
+    "subitems": [{
+      "key": "wizard_password",
+      "desc": "Password (16 characters or more)",
+      "validator": {"allowBlank": false, "minLength": 16, "maxLength": 256}
+    }]
+  }]
+}]

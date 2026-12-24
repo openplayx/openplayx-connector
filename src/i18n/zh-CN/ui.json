@@ -215,7 +215,7 @@
     "serviceStopped": "本地已停止，等待云端移除",
     "servicesHint": "添加已有的 NAS 或媒体服务器，填写这台电脑可以访问的地址和端口。",
     "servicesTitle": "本机与内网服务",
-    "setPasswordHint": "至少 12 个字符。保存后需要重新登录。",
+    "setPasswordHint": "至少 16 个字符。保存后需要重新登录。",
     "setPasswordTitle": "设置本机管理员密码",
     "signOut": "退出本机管理",
     "signedIn": "本机管理已登录。",
