@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # One static binary per architecture, cross-compiled on the build host.
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS build
 RUN apk add --no-cache ca-certificates tzdata
 WORKDIR /src
 COPY src/go.mod src/go.sum ./
@@ -9,7 +9,7 @@ RUN go mod download
 COPY src ./
 ARG VERSION=dev TARGETOS TARGETARCH TARGETVARIANT
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH GOARM=${TARGETVARIANT#v} \
-    go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/openplayx-connector .
+    go build -tags http2legacy -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/openplayx-connector .
 
 # Only COPY below: no foreign-architecture command runs, so no emulator is needed.
 FROM alpine:3.22

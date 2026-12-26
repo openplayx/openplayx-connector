@@ -55,7 +55,7 @@ CLI: `openplayx-connector desktop [--enroll FILE] [--config-dir DIR] [--no-brows
 
 ## Build
 
-Requires Go 1.24+. The Go sources, module files and the embedded web page
+Requires Go 1.26+. The Go sources, module files and the embedded web page
 (`src/web/`) are under `src/`. The network core follows the Relay design; Connector additionally provides the desktop entry point and compact page.
 
 The pages use the shared OpenPlayX UI kit in `src/web/ui/` (Basecoat plus the
@@ -66,7 +66,7 @@ repository; edit it there, not here. `go test` fails if the copy is modified.
 scripts/package-macos.sh               # universal DMG (macOS)
 # On Windows: scripts/package-windows.ps1 (Go + Inno Setup 6.3+)
 scripts/build.sh                       # dist/openplayx-connector-linux-{amd64,arm64} + SHA256SUMS
-(cd src && go test ./...)             # unit tests + in-process end-to-end tests
+(cd src && go test -tags http2legacy ./...)             # unit tests + in-process end-to-end tests
 ```
 
 ## Platform-managed Relay nodes

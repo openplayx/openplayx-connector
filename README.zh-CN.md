@@ -44,7 +44,7 @@ Linux 架构：amd64、arm64、armv7、armv6、armv5、386、riscv64、loong64�
 
 ## 构建
 
-需要 Go 1.24+。Go 源码、模块文件和内嵌的 Web 页面（`src/web/`）都在 `src/` 下；网络核心与 Relay 共享设计；桌面入口和简洁页由 Connector 提供。
+需要 Go 1.26+。Go 源码、模块文件和内嵌的 Web 页面（`src/web/`）都在 `src/` 下；网络核心与 Relay 共享设计；桌面入口和简洁页由 Connector 提供。
 
 页面使用 `src/web/ui/` 中的 OpenPlayX 共享 UI 套件（Basecoat 加 OpenPlayX 主题）。它同步自 `openplayx/web` 仓库的 `ui/`，请在那里修改，不要直接改这里；副本被改动时 `go test` 会失败。
 
@@ -52,7 +52,7 @@ Linux 架构：amd64、arm64、armv7、armv6、armv5、386、riscv64、loong64�
 scripts/package-macos.sh               # 通用 DMG（macOS）
 # Windows：scripts/package-windows.ps1（需要 Go 和 Inno Setup 6.3+）
 scripts/build.sh                       # dist/openplayx-connector-linux-{amd64,arm64} + SHA256SUMS
-(cd src && go test ./...)             # 单元测试 + 进程内端到端测试
+(cd src && go test -tags http2legacy ./...)             # 单元测试 + 进程内端到端测试
 ```
 
 ## 平台模式（API 管理的 Relay）

@@ -15,7 +15,7 @@ source "$root/scripts/macos-signing.sh"
 trap 'connector_signing_cleanup; rm -rf "$work"' EXIT
 connector_signing_init "$work"
 for arch in amd64 arm64; do
-  (cd "$root/src" && CGO_ENABLED=0 GOOS=darwin GOARCH="$arch" go build -trimpath \
+  (cd "$root/src" && CGO_ENABLED=0 GOOS=darwin GOARCH="$arch" go build -tags http2legacy -trimpath \
     -ldflags "-s -w -X main.version=$version" -o "$work/$arch" .)
 done
 app="$work/OpenPlayX Connector.app"
