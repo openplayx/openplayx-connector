@@ -261,6 +261,13 @@ fingerprint from a trusted server configuration, not an unknown LAN response.
 Forwarding targets are not included in this metadata.
 SMB currently remains remote-only; its secure LAN transport is a separate phase.
 
+Presets in the editor fill in the type and default port of common software. Each service shows what it is used for
+(search, download, watch, other): media servers and file shares are for watching, and an MCP server is asked for its
+purpose (`_meta["openplayx.com/categories"]` in the initialize result, otherwise its tool names). You can choose it
+yourself instead. For an MCP download service, also choose the SMB, WebDAV or SFTP service and folder where finished
+files can be watched (for SMB start with the share name). Keep the download folder inside a folder you already share:
+the app then plays finished files directly. Both settings sync once the platform API supports them.
+
 The service editor also takes the media account (username, password, and a
 domain for SMB; for Plex only its X-Plex-Token and for an MCP server only its bearer token, both synced like a password), in the same shape App source sync uses. Service types match what the app can reach remotely: SMB, SFTP, WebDAV, Jellyfin, Emby, Plex and MCP (the app adds an MCP service to AI → External capabilities; its base path is the MCP endpoint, e.g. `/mcp`). SFTP may use port 22; SSH is never published as a plain TCP service. FTP is not offered because its passive data connections need extra ports. The username and
 domain sync in the clear. The password syncs only when end-to-end encrypted

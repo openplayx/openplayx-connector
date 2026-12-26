@@ -51,6 +51,12 @@ type platformTarget struct {
 	Password     string `json:"password,omitempty"`
 	SealedSecret obj    `json:"sealedSecret,omitempty"`
 	SecretTag    string `json:"secretTag,omitempty"`
+	// What the service is for (service_category.go).
+	Categories []string `json:"categories,omitempty"`
+	Detected   []string `json:"detectedCategories,omitempty"`
+	// Where finished downloads can be watched: another target and a folder in it.
+	WatchTargetID string `json:"watchTargetId,omitempty"`
+	WatchPath     string `json:"watchPath,omitempty"`
 }
 type platformState struct {
 	Environment     string           `json:"environment,omitempty"`
@@ -95,6 +101,8 @@ type connectorPlatform struct {
 	reportedNode string
 	reportedAt   time.Time
 	reportFault  string
+	// Asks run to look at the MCP services again (service_category.go).
+	recheck chan struct{}
 }
 
 const platformOrigin = "https://api.openplayx.com"
@@ -109,7 +117,7 @@ func newConnectorPlatform(s *Store, r *Runtime) (*connectorPlatform, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &connectorPlatform{environment: environment, state: state, store: s, runtime: r, origin: origin, client: &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, probe: probeTCP}
+	p := &connectorPlatform{environment: environment, state: state, store: s, runtime: r, origin: origin, client: &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, probe: probeTCP, recheck: make(chan struct{}, 1)}
 	p.pickupEnrollment()
 	return p, nil
 }
@@ -321,6 +329,12 @@ func (p *connectorPlatform) changeWithAccount(id, name, kind, host string, port 
 		} else if target.Type != kind {
 			target.SourceDescriptor = nil
 		}
+		if target.Type != kind || target.Host != host || target.Port != port {
+			target.Detected = nil
+		}
+		if kind != "mcp" {
+			target.WatchTargetID, target.WatchPath = "", ""
+		}
 		target.Name = name
 		target.Type = kind
 		target.Host = host
@@ -440,8 +454,10 @@ func (p *connectorPlatform) synchronizeTargets(ctx context.Context) error {
 				return err
 			}
 			descriptor := target.publishedDescriptor()
-			if service["name"] != target.Name || service["type"] != target.Type || service["status"] != status || !descriptorsEqual(service["sourceDescriptor"], descriptor) {
-				result, _, err := p.requestAs(ctx, "PATCH", "/connector/services/"+url.PathEscape(target.ServiceID), p.state.MachineToken, obj{"name": target.Name, "type": target.Type, "status": status, "sourceDescriptor": descriptor}, "", revision)
+			body := obj{"name": target.Name, "type": target.Type, "status": status, "sourceDescriptor": descriptor}
+			metadataChanged := p.addServiceMetadata(body, target, service, remote)
+			if service["name"] != target.Name || service["type"] != target.Type || service["status"] != status || !descriptorsEqual(service["sourceDescriptor"], descriptor) || metadataChanged {
+				result, _, err := p.requestAs(ctx, "PATCH", "/connector/services/"+url.PathEscape(target.ServiceID), p.state.MachineToken, body, "", revision)
 				if err != nil {
 					return err
 				}
@@ -757,6 +773,7 @@ func platformPlan(profile, node obj, targets []platformTarget) (*Plan, string, s
 	return plan, base, platformHash(obj{"sing": sing, "frp": frp}), nil
 }
 func (p *connectorPlatform) run(ctx context.Context) {
+	go p.watchCategories(ctx)
 	for {
 		err := p.sync(ctx)
 		p.mu.Lock()
@@ -839,7 +856,18 @@ func (m *ManagerServer) platformRequest(w http.ResponseWriter, r *http.Request, 
 		if accountErr != nil {
 			return cfgErr("platformFailed", "平台操作未完成："+accountErr.Error(), 400)
 		}
-		err = p.addWithAccount(strings.TrimSpace(stringValue(data["name"])), stringValue(data["type"]), strings.TrimSpace(stringValue(data["host"])), int(number), account, descriptorFromRequest(data))
+		metadata, metadataErr := metadataFromRequest(data)
+		if metadataErr == nil {
+			metadataErr = p.checkMetadata(metadata)
+		}
+		if metadataErr != nil {
+			return cfgErr("platformFailed", "平台操作未完成："+metadataErr.Error(), 400)
+		}
+		name := strings.TrimSpace(stringValue(data["name"]))
+		if err = p.addWithAccount(name, stringValue(data["type"]), strings.TrimSpace(stringValue(data["host"])), int(number), account, descriptorFromRequest(data)); err == nil {
+			err = p.setMetadata(name, metadata)
+			p.recheckCategories()
+		}
 	case r.Method == "POST" && r.RequestURI == "/api/platform/services/update":
 		number, ok := intValue(data["port"])
 		if !ok {
@@ -850,7 +878,18 @@ func (m *ManagerServer) platformRequest(w http.ResponseWriter, r *http.Request, 
 		if accountErr != nil {
 			return cfgErr("platformFailed", "平台操作未完成："+accountErr.Error(), 400)
 		}
-		err = p.changeWithAccount(stringValue(data["id"]), strings.TrimSpace(stringValue(data["name"])), stringValue(data["type"]), strings.TrimSpace(stringValue(data["host"])), int(number), disabled, false, &account, descriptorFromRequest(data))
+		metadata, metadataErr := metadataFromRequest(data)
+		if metadataErr == nil {
+			metadataErr = p.checkMetadata(metadata)
+		}
+		if metadataErr != nil {
+			return cfgErr("platformFailed", "平台操作未完成："+metadataErr.Error(), 400)
+		}
+		name := strings.TrimSpace(stringValue(data["name"]))
+		if err = p.changeWithAccount(stringValue(data["id"]), name, stringValue(data["type"]), strings.TrimSpace(stringValue(data["host"])), int(number), disabled, false, &account, descriptorFromRequest(data)); err == nil {
+			err = p.setMetadata(name, metadata)
+			p.recheckCategories()
+		}
 	case r.Method == "POST" && r.RequestURI == "/api/platform/services/remove":
 		err = p.change(stringValue(data["id"]), "", "", "", 0, false, true)
 	default:

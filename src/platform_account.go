@@ -131,7 +131,8 @@ func (p *connectorPlatform) targetViews() []obj {
 	for _, t := range p.state.Targets {
 		view := obj{"id": t.ID, "name": t.Name, "type": t.Type, "host": t.Host, "port": t.Port, "synced": t.Synced,
 			"disabled": t.Disabled, "deleted": t.Deleted, "serviceId": t.ServiceID, "sourceDescriptor": cloneDescriptor(t.SourceDescriptor),
-			"username": t.Username, "domain": t.Domain, "hasPassword": t.Password != "", "passwordSynced": t.SealedSecret != nil}
+			"username": t.Username, "domain": t.Domain, "hasPassword": t.Password != "", "passwordSynced": t.SealedSecret != nil,
+			"categories": t.categories(), "customCategories": t.Categories, "watchTargetId": t.WatchTargetID, "watchPath": t.WatchPath}
 		views = append(views, view)
 	}
 	return views

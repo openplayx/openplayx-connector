@@ -73,15 +73,21 @@ func loadPlatformState(store *Store, environment string) (platformState, bool, e
 
 func unboundPlatformTargets(targets []platformTarget) []platformTarget {
 	result := []platformTarget{}
+	ids := map[string]string{}
 	for _, target := range targets {
 		if target.Deleted {
 			continue
 		}
+		previous := target.ID
 		target.ID = tokenURLSafe(16)
+		ids[previous] = target.ID
 		target.ServiceID, target.Synced, target.Generation, target.Registration = "", false, 0, nil
 		// Sealed for the previous Space and service; resealed after rebinding.
 		target.SealedSecret, target.SecretTag = nil, ""
 		result = append(result, target)
+	}
+	for i := range result {
+		result[i].WatchTargetID = ids[result[i].WatchTargetID]
 	}
 	return result
 }
