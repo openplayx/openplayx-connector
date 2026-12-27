@@ -110,7 +110,7 @@ sudo openplayx-connector uninstall      # 仅删除服务，保留持久配置�
 
 服务以专用账户 `openplayx-connector` 运行，使用 ProtectSystem=strict/ProtectHome 等限制，可写范围仅为持久目录，只保留 `CAP_NET_BIND_SERVICE`。API 不接受命令、可执行文件路径或任意目标文件路径。
 
-默认页面：Relay `http://127.0.0.1:9081`，Connector `http://<Home局域网IP>:9080`（监听 0.0.0.0）。首次通过本机终端读取私有目录的 bootstrap-token 登录，15 分钟后过期。需要重新发放时执行 `sudo openplayx-connector renew-bootstrap`。初始化后请设置至少 16 字符的管理员密码。
+默认页面：Relay `http://127.0.0.1:9081`，Connector `http://<Home局域网IP>:9080`（监听 0.0.0.0）。首次通过本机终端读取私有目录的 bootstrap-token 登录，15 分钟后过期。需要重新发放时执行 `sudo openplayx-connector renew-bootstrap`。初始化后请设置至少 16 字符的管理员密码（平台模式的管理页只面向家庭局域网，至少 8 字符）。
 
 Relay 推荐从本机或 SSH 端口转发访问；Connector 默认在家庭局域网内通过 IP 直接访问。若转发到不同本地端口，需要确保浏览器 Host 位于管理配置允许的来源中；默认同号转发最简单。
 

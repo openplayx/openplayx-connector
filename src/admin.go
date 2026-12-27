@@ -4,8 +4,10 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"time"
 	"unicode/utf8"
@@ -28,12 +30,14 @@ type Admin struct {
 	mu       sync.Mutex
 	sessions map[string]session
 	failures map[string][]float64
+	// minimum password length; the platform manager is LAN only and uses 8.
+	minimum int
 }
 
 func wallClock() float64 { return float64(time.Now().UnixNano()) / 1e9 }
 
 func NewAdmin(directory string) *Admin {
-	return &Admin{dir: directory, now: wallClock, sessions: map[string]session{}, failures: map[string][]float64{}}
+	return &Admin{dir: directory, now: wallClock, sessions: map[string]session{}, failures: map[string][]float64{}, minimum: 16}
 }
 
 func (a *Admin) file(name string) string { return filepath.Join(a.dir, name) }
@@ -158,8 +162,8 @@ func (a *Admin) logout(token string) {
 func (a *Admin) setPassword(passwordValue any) error {
 	password, ok := passwordValue.(string)
 	length := utf8.RuneCountInString(password)
-	if !ok || length < 16 || length > 256 {
-		return cfgErr("weakPassword", "管理员密码须为 16–256 个字符。")
+	if !ok || length < a.minimum || length > 256 {
+		return cfgErr("weakPassword", fmt.Sprintf("管理员密码须为 %s–256 个字符。", strconv.Itoa(a.minimum)))
 	}
 	salt := randomBytes(16)
 	digest, err := adminDigest(password, salt)

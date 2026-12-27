@@ -78,7 +78,14 @@ func (m *ManagerServer) desktopSummary() obj {
 		state = "ready"
 	}
 	// Ready means local transport components are active, not an end-to-end probe.
-	return obj{"state": state, "version": version}
+	summary := obj{"state": state, "version": version}
+	if m.platform != nil {
+		services := m.platform.desktopServices()
+		for _, key := range []string{"localAvailable", "localTotal", "remoteVerified", "sharedTotal"} {
+			summary[key] = services[key]
+		}
+	}
+	return summary
 }
 
 func desktopOwnerCall(store *Store, action string) (obj, error) {

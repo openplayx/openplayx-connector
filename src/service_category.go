@@ -42,6 +42,9 @@ func (t platformTarget) categories() []string {
 	if len(t.Categories) > 0 {
 		return t.Categories
 	}
+	if t.adapter() {
+		return []string{"search"}
+	}
 	switch t.Type {
 	case "mcp":
 		return append([]string{}, t.Detected...)
@@ -120,6 +123,9 @@ func (p *connectorPlatform) setMetadata(name string, m *serviceMetadata) error {
 			continue
 		}
 		target.Categories = m.Categories
+		if target.WatchTargetID != m.WatchTargetID || target.WatchPath != m.WatchPath {
+			target.Mapping = nil
+		}
 		target.WatchTargetID, target.WatchPath = "", ""
 		if target.Type == "mcp" && m.WatchTargetID != "" {
 			target.WatchTargetID, target.WatchPath = m.WatchTargetID, m.WatchPath
@@ -281,7 +287,7 @@ func (p *connectorPlatform) refreshCategories(ctx context.Context) {
 	p.mu.Lock()
 	pending := []platformTarget{}
 	for _, t := range p.state.Targets {
-		if t.Type == "mcp" && !t.Deleted && !t.Disabled {
+		if t.Type == "mcp" && !t.adapter() && !t.Deleted && !t.Disabled {
 			pending = append(pending, t)
 		}
 	}

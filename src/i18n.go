@@ -11,33 +11,55 @@ import (
 )
 
 // Localization. i18n/<locale>/ui.json holds the manager page strings for the browser
-// runtime (ui/opx-i18n.js), served together as /i18n.js. API messages are written in
-// Simplified Chinese in the Go source; i18n/en/server.json maps them to English, chosen
-// per request from Accept-Language (the pages send the language the user picked).
+// runtime (ui/opx-i18n.js), served together as /i18n.js. A ui-<part>.json beside it adds
+// the top-level sections of one manager page. API messages are written in Simplified
+// Chinese in the Go source; i18n/en/server.json and server-<part>.json map them to English,
+// chosen per request from Accept-Language (the pages send the language the user picked).
 //
-//go:embed i18n/en/ui.json i18n/zh-CN/ui.json i18n/en/server.json
+//go:embed i18n/en/*.json i18n/zh-CN/*.json
 var i18nFiles embed.FS
 
 var (
 	i18nScript      = buildI18nScript()
-	englishMessages = loadMessageCatalog("i18n/en/server.json")
+	englishMessages = loadMessageCatalog("i18n/en")
 )
 
 func buildI18nScript() []byte {
 	dictionaries := map[string]json.RawMessage{}
 	for _, locale := range []string{"en", "zh-CN"} {
-		data, err := i18nFiles.ReadFile("i18n/" + locale + "/ui.json")
-		if err != nil {
-			panic(err)
+		sections := map[string]json.RawMessage{}
+		for _, name := range i18nParts("i18n/"+locale, "ui") {
+			data, _ := i18nFiles.ReadFile(name)
+			part := map[string]json.RawMessage{}
+			if err := json.Unmarshal(data, &part); err != nil {
+				panic(name + ": " + err.Error())
+			}
+			for key, value := range part {
+				if sections[key] != nil {
+					panic(name + ": section " + key + " is defined twice")
+				}
+				sections[key] = value
+			}
 		}
-		var compact bytes.Buffer
-		if err := json.Compact(&compact, data); err != nil {
-			panic("i18n/" + locale + "/ui.json: " + err.Error())
-		}
-		dictionaries[locale] = compact.Bytes()
+		dictionaries[locale], _ = json.Marshal(sections)
 	}
 	data, _ := json.Marshal(dictionaries)
 	return append(append([]byte("opxI18n.register("), data...), ");\n"...)
+}
+
+// i18nParts lists <kind>.json and every <kind>-<part>.json of a folder.
+func i18nParts(folder, kind string) []string {
+	entries, err := i18nFiles.ReadDir(folder)
+	if err != nil {
+		panic(err)
+	}
+	names := []string{}
+	for _, entry := range entries {
+		if name := entry.Name(); name == kind+".json" || strings.HasPrefix(name, kind+"-") {
+			names = append(names, folder+"/"+name)
+		}
+	}
+	return names
 }
 
 type messagePattern struct {
@@ -56,13 +78,12 @@ var placeholder = regexp.MustCompile(`\{(\w+)\}`)
 // loadMessageCatalog reads source → translation pairs. Keys with {name} placeholders
 // match messages built at runtime; the captured parts are translated too.
 func loadMessageCatalog(path string) *messageCatalog {
-	data, err := i18nFiles.ReadFile(path)
-	if err != nil {
-		panic(err)
-	}
 	entries := map[string]string{}
-	if err := json.Unmarshal(data, &entries); err != nil {
-		panic(path + ": " + err.Error())
+	for _, name := range i18nParts(path, "server") {
+		data, _ := i18nFiles.ReadFile(name)
+		if err := json.Unmarshal(data, &entries); err != nil {
+			panic(name + ": " + err.Error())
+		}
 	}
 	catalog := &messageCatalog{exact: map[string]string{}}
 	for source, target := range entries {

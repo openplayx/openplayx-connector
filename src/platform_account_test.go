@@ -183,7 +183,7 @@ func TestPlatformKeyRequestGivesBoundConnectorTheSpaceKey(t *testing.T) {
 	if c := api.service["sourceDescriptor"].(map[string]any)["connection"].(map[string]any); c["username"] != "alice" || c["secret"] != nil {
 		t.Fatalf("connection without key %v", c)
 	}
-	if err := p.requestSpaceKey(ctx); err != nil {
+	if err := p.beginSpaceKey(ctx, false); err != nil {
 		t.Fatal(err)
 	}
 	view := p.view()

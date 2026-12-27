@@ -39,9 +39,27 @@ Connector supports Windows, macOS, Linux and FreeBSD, plus NAS and other Docker 
 
 Linux builds: amd64, arm64, armv7, armv6, armv5, 386, riscv64, loong64, mips, mipsle, mips64, mips64le. After an OpenWrt `sysupgrade` run `install` again: settings are kept, the program is not. Windows installation and full transport acceptance still require the Windows build node.
 
-## Guided setup (1.0.0)
+## The manager
 
-The platform manager opens **Get started** with three steps: bind a Space from the OpenPlayX app, discover or add an existing home service, then open **Sources → From Connector** on an authorized Space device. The local administrator password, Space binding and service account are explained separately. Connection details, scan ranges and developer environments remain available without interrupting setup. Local component readiness does not replace an app playback check over mobile data. Desktop application icons keep their dark background; browser icons use the transparent Bridge mark.
+On a new Connector the manager opens a guided setup: set the local admin password (at least 8 characters), link a Space with the OpenPlayX app, find or add a home service, check it, choose what to share, and open it once in the app. Every step after the password can be done later.
+
+- **Overview**: what needs attention, and three separate facts per service: works locally, shared with the Space, really opened from the app.
+- **Services**: discover, add, check, share, disable or delete a service, and limit which tools of an MCP server the app may call.
+- **Relations**: which download service belongs to a search service, and which watch folder holds finished downloads. The mapping counts as verified only after a finished file was found there with the same size. The link from search to download is stored on this Connector only.
+- **Diagnosis**: checks one service in five steps (service, sign-in, relay, Space, app) and suggests what to fix. The report you can copy contains no names, addresses or credentials.
+- **Settings**: Space, password, start with the system, server environment.
+
+A local check never counts as remote access. A service is shown as verified remotely only after data of that service went through the Relay to an app.
+
+### Sharing is a separate decision
+
+Adding a service saves it on this Connector only. **Share** publishes it to the linked Space; **stop sharing** closes open connections at once and keeps the settings. Services saved by version 1.0.1 or earlier stay shared after the update. After unlinking a Space, or when another server environment is used for the first time, services are kept but not shared until you choose them again.
+
+### Jackett, Prowlarr and MCP tools
+
+Jackett and Prowlarr are not MCP servers. The Connector offers them to the app as an MCP service with two read-only tools, `search` and `list_indexers`. Their API key stays on this Connector. When a result has no info hash, the Connector may ask a public indexer for its magnet link, which Prowlarr can list as a grab.
+
+Once you save a tool selection for an MCP server, tools that are not selected, and tools that appear later, are refused. This works over HTTP only: with HTTPS the Connector cannot see the calls, so it cannot limit them.
 
 ## Desktop installation
 
@@ -75,12 +93,13 @@ For API-managed nodes such as `syd1`, install the systemd service, then set
 `OPENPLAYX_CONNECTOR_PLATFORM=1` in its systemd environment and restart it.
 Alternatively run `serve --platform --config-dir <directory>`.
 The LAN manager provides one-time enrollment and explicit local service mappings.
-"Scan LAN services" runs in the background (about 1–3 minutes for ports 1–65535): it finds live hosts
+**Discover services** checks the common ports of home services in a few seconds and shows results while it runs.
+The advanced scan covers a port range you choose (about 1–3 minutes for ports 1–65535). Both find live hosts
 (NetBIOS, ARP, a short TCP sweep) and self-announcing services (SSDP/DLNA, Plex GDM, Jellyfin/Emby UDP 7359,
-mDNS), connect-scans the chosen TCP range on loopback and the attached private /24 networks, sweeps the same
-UDP range for QUIC, and fingerprints every open port: SMB, NFS, FTP/FTPES, implicit FTPS, SSH/SFTP, HTTP,
+mDNS), and connect-scan loopback and the attached private /24 networks. The advanced scan also sweeps the same
+UDP range for QUIC. Open ports are fingerprinted: SMB, NFS, FTP/FTPES, implicit FTPS, SSH/SFTP, HTTP,
 HTTPS, HTTP/3, WebDAV, DLNA, Jellyfin, Emby, Plex and MCP servers (an initialize request to `/mcp` and `/api/mcp`). "Use" fills the service form; FTP, DLNA and UDP results
-are shown but cannot be mapped. Nothing is registered until you save.
+are shown but cannot be mapped. Nothing is shared until you choose to share it.
 The Relay node is chosen automatically: the Connector measures TCP connect time to
 every enabled node and uses the fastest reachable one. It stays on that node while it
 remains listed and reachable, and switches when the node is removed or fails three
@@ -243,11 +262,11 @@ sing-box is licensed under GPL-3.0-or-later (with additional naming
 restrictions). This program links sing-box statically, so the source in this
 repository and the distributed binaries are provided as a whole under
 **GPL-3.0-or-later**; the full text is in [COPYING](COPYING). frp is
-Apache-2.0. When distributing binaries, provide the corresponding source.
+Apache-2.0; go-smb2 and pkg/sftp, used to browse file services, are BSD-2-Clause. When distributing binaries, provide the corresponding source.
 Upstream sources: [sing-box v1.12.12](https://github.com/SagerNet/sing-box/tree/v1.12.12),
 [frp v0.65.0](https://github.com/fatedier/frp/tree/v0.65.0).
 
-Platform-mode services are managed on this Connector: add, edit name/type/local target, disable and delete in the LAN manager. Desired state is persisted privately and reconciled using the scoped machine identity; target addresses and ports never leave the machine, and media passwords leave it only encrypted with the Space key. Frozen registration requests preserve idempotency after uncertain responses; deletion tombstones survive outages and stop local forwarding immediately. Services can be added, edited and deleted before the Connector is bound; they register once it is bound. The cloud user page is read-only for service configuration.
+Platform-mode services are managed on this Connector: add, edit name/type/local target, disable and delete in the LAN manager. Desired state is persisted privately and reconciled using the scoped machine identity; target addresses and ports never leave the machine, and media passwords leave it only encrypted with the Space key. Frozen registration requests preserve idempotency after uncertain responses; deletion tombstones survive outages and stop local forwarding immediately. Services can be added, edited and deleted before the Connector is bound; shared services register once it is bound. The cloud user page is read-only for service configuration.
 
 ### App source discovery
 
@@ -294,19 +313,19 @@ Joining a Space now automatically authorizes that device to use the Space’s ma
 
 ## Unbind and pair again
 
-In the local manager, open Settings → Platform account and choose **Unbind Connector**. After confirmation, the Connector revokes its cloud credentials and published services, stops its local Relay transport, and clears the binding and node cache. Local service addresses, names, and enabled states are kept and published under a new identity after you approve another pairing. Remote playback through this Connector is interrupted; NAS files and SMB accounts are unaffected.
+In the local manager, open Settings → Platform account and choose **Unbind Connector**. After confirmation, the Connector revokes its cloud credentials and published services, stops its local Relay transport, and clears the binding and node cache. Local service addresses, names, and enabled states are kept, but no longer shared: after linking a Space again you choose which services to share. Remote playback through this Connector is interrupted; NAS files and SMB accounts are unaffected.
 
 Deploy support for `POST /v1/remote-access/connector/unbind` in the control API before upgrading the Connector. Network errors and unsupported endpoints leave the binding intact and report failure. A 401 permits local cleanup when a previous successful revocation response was lost.
 
 ## Pair with an anonymous Space
 
-Create a pairing code in the Connector manager. In the mobile app, open Settings → Sync space → Bind a Connector and scan the webpage QR code or enter its ten-character code. The app looks up the Connector name and asks a Space administrator to confirm the target Space and pairing code. The Connector then claims its machine identity and publishes local services automatically. No email is required. The QR contains only the short-lived approval code, never machine proof, sessions, or recovery keys. Space members cannot approve bindings; the email confirmation link remains an alternative.
+Create a pairing code in the Connector manager. In the mobile app, open Settings → Sync space → Bind a Connector and scan the webpage QR code or enter its ten-character code. The app looks up the Connector name and asks a Space administrator to confirm the target Space and pairing code. The Connector then claims its machine identity and publishes the services you chose to share. No email is required. The QR contains only the short-lived approval code, never machine proof, sessions, or recovery keys. Space members cannot approve bindings; the email confirmation link remains an alternative.
 
 ## Production and developer test environments
 
 In the local manager, open Settings → Server environment and choose Production (`https://api.openplayx.com`) or Developer test environment (`https://api-local.openplayx.com`). Switching stops the current local Relay transport and takes effect immediately. The local manager password stays the same. The previous cloud binding is retained and restored when switching back.
 
-Legacy `platform.json` remains the production profile; `platform-test.json` stores the test profile and `platform-environment.json` stores the selection. Credentials, ownership, registrations, nodes and revision counters are isolated. The first visit to another environment copies only local service settings as unbound drafts with fresh local IDs. Tokens, pending proofs and cloud service IDs are never copied. Services publish after approval of that environment’s own Space binding.
+Legacy `platform.json` remains the production profile; `platform-test.json` stores the test profile and `platform-environment.json` stores the selection. Credentials, ownership, registrations, nodes and revision counters are isolated. The first visit to another environment copies only local service settings as unbound drafts with fresh local IDs. Tokens, pending proofs and cloud service IDs are never copied. These drafts are not shared until you choose them in that environment.
 
 For test pairing, select the api-local server in the app and restart as prompted, then scan with an administrator of the test Space. The QR contains only an approval code and never changes the app environment. Production email approvals are hidden in test mode. Test enrollment files must explicitly name the test API; production and origin-less legacy enrollment files are refused. Unbinding affects only the active environment.
 

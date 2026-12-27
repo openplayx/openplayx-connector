@@ -1,0 +1,40 @@
+/* Service relations (relations.js). */
+.rel-flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:12px}
+.rel-box{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:88px;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius)}
+.rel-box[data-empty]{border-style:dashed;color:var(--muted-foreground)}
+.rel-service :is(a,strong){font-size:16px;font-weight:600;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.rel-service a:hover{text-decoration:underline}
+.rel-box[data-empty] strong{font-size:14px;font-weight:500}
+.rel-service p{margin:4px 0 0;font-size:12px;color:var(--muted-foreground)}
+.rel-arrow{display:grid;place-items:center;color:var(--opx-accent-text)}
+.rel-note{padding:12px 14px;border-radius:var(--radius);background:var(--muted);font-size:13px}
+.rel-note strong{font-weight:600}
+.rel-note p{margin:4px 0 0;color:var(--muted-foreground);line-height:1.6}
+.rel-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rel-sides{gap:24px 40px}
+.rel-sides h2{margin:0;font-size:16px;font-weight:650}
+.rel-label{font-size:14px;font-weight:500}
+.rel-value{margin:6px 0 0;font-size:14px;overflow-wrap:anywhere}
+.rel-browser{display:flex;flex-direction:column;gap:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius)}
+.rel-crumbs ol{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:0;padding:0;list-style:none}
+.rel-crumbs li{display:flex;align-items:center;min-width:0}
+.rel-crumbs li + li::before{content:"/";color:var(--muted-foreground)}
+.rel-crumbs .btn{max-width:220px;overflow:hidden;text-overflow:ellipsis;display:block}
+.rel-crumbs [aria-current]{font-weight:650}
+.rel-files{display:flex;flex-direction:column;gap:8px;min-height:120px;max-height:320px;overflow:auto;border-block:1px solid var(--border);padding-block:8px}
+.rel-files > *{flex:none}
+.rel-files > .rel-entry{margin-top:-8px}
+.rel-files > .rel-entry:first-child{margin-top:0}
+.rel-entry{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:14px;text-align:left}
+.rel-entry span{flex:1;min-width:0;overflow-wrap:anywhere}
+.rel-entry small{color:var(--muted-foreground);white-space:nowrap}
+div.rel-entry{color:var(--muted-foreground)}
+button.rel-entry{cursor:pointer}
+button.rel-entry:hover{background:var(--muted)}
+button.rel-entry:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.rel-up .opx-icon{transform:rotate(90deg)}
+.rel-outcome{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.rel-outcome-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rel-outcome h2{margin:0;font-size:18px;font-weight:650}
+.rel-outcome p{margin:0;overflow-wrap:anywhere}
+@media(max-width:700px){.rel-flow{grid-template-columns:minmax(0,1fr)}.rel-box{min-height:0}.rel-arrow .opx-icon{transform:rotate(90deg)}.rel-footer > .btn,.rel-footer > .opx-actions{flex:1 1 auto}}

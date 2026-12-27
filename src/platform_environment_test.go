@@ -85,6 +85,12 @@ func TestPlatformEnvironmentsKeepIdentityRequestsAndServicesSeparate(t *testing.
 	if p.view()["approvalURL"] != nil || p.view()["pairingQR"] == nil {
 		t.Fatal("test pairing must use app, not production website")
 	}
+	if p.state.Targets[0].shared() {
+		t.Fatal("services are shared with a new Space without asking")
+	}
+	if err := p.share(p.state.Targets[0].ID, true); err != nil {
+		t.Fatal(err)
+	}
 	if err := p.sync(context.Background()); err == nil || err.Error() != "selected_node_unavailable" {
 		t.Fatal("unexpected profile result", err)
 	}

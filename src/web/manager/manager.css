@@ -1,0 +1,53 @@
+/* Platform manager shell on top of the shared OpenPlayX UI kit. */
+body{background:color-mix(in srgb,var(--muted) 45%,var(--background))}
+.mgr-shell{min-width:0}
+.mgr-shell [hidden]{display:none!important}
+.mgr-page{gap:20px}
+.mgr-page h1:focus{outline:none}
+.mgr-live{display:contents}
+.mgr-narrow{width:100%;max-width:480px;margin-inline:auto}
+#crumb{font-size:14px;font-weight:550}
+body[data-bare=true] #connector-sidebar,body[data-bare=true] .opx-sidebar-toggle,body[data-bare=true] #crumb,body[data-bare=true] .mgr-app-only,body:not([data-bare=true]) .mgr-bare-only{display:none}
+body[data-bare=true] .mgr-shell{margin-left:0!important}
+.mgr-space{border:1px solid var(--border);border-radius:var(--radius);background:var(--background);padding:12px;font-size:13px;width:100%}
+.mgr-space p{margin:4px 0 0;font-size:12px;color:var(--muted-foreground)}
+#space-state::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--muted-foreground)}
+[data-state=ready] #space-state::before{background:var(--success)}
+[data-state=waiting] #space-state::before{background:var(--warning)}
+[data-state=error] #space-state::before{background:var(--destructive)}
+.mgr-step{display:flex;align-items:center;gap:12px;padding:12px 0}
+.mgr-step + .mgr-step{border-top:1px solid var(--border)}
+.mgr-step-text{flex:1;min-width:0}
+.mgr-step-text strong{font-size:14px;font-weight:600}
+.mgr-step-text p{margin:2px 0 0;font-size:12px;color:var(--muted-foreground);overflow-wrap:anywhere}
+.mgr-step-number{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--muted);color:var(--muted-foreground);font-weight:600}
+.mgr-step[data-state=passed] .mgr-step-number{background:var(--success-soft);color:var(--success)}
+.mgr-step[data-state=failed] .mgr-step-number{background:color-mix(in srgb,var(--destructive) 14%,var(--card));color:var(--destructive)}
+.mgr-step[data-state=failed] .mgr-step-text p{color:var(--destructive)}
+.mgr-step[data-state=running] .mgr-step-number{background:var(--info-soft);color:var(--info)}
+.mgr-dialog{width:min(480px,calc(100vw - 32px));margin:auto;padding:24px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--foreground)}
+.mgr-dialog::backdrop{background:rgb(0 0 0/.45)}
+.mgr-dialog h2{font-size:18px;font-weight:650;margin:0 0 12px}
+.mgr-dialog p{font-size:14px;line-height:1.7;margin:0 0 12px;color:var(--muted-foreground)}
+.mgr-dialog .mgr-dialog-warning{color:var(--warning);background:var(--warning-soft);border-radius:var(--radius);padding:10px 12px}
+.mgr-table{width:100%;border-collapse:collapse;font-size:14px}
+.mgr-table th{text-align:left;font-size:12px;font-weight:500;color:var(--muted-foreground);padding:10px 12px 10px 0;border-bottom:1px solid var(--border)}
+.mgr-table td{padding:12px 12px 12px 0;border-bottom:1px solid var(--border);vertical-align:middle}
+.mgr-table tr:last-child td{border-bottom:0}
+.mgr-table td p{margin:2px 0 0;font-size:12px;color:var(--muted-foreground)}
+.mgr-callout{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:20px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.mgr-callout[data-tone=warning]{border-left:4px solid var(--warning)}
+.mgr-callout[data-tone=error]{border-left:4px solid var(--destructive)}
+.mgr-callout h2{font-size:18px;font-weight:650;margin:8px 0 4px}
+.mgr-callout p{font-size:13px;color:var(--muted-foreground);margin:0}
+.mgr-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.mgr-stat{padding:18px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
+.mgr-stat span,.mgr-stat p{font-size:12px;color:var(--muted-foreground);margin:0}
+.mgr-stat strong{display:block;font-size:28px;line-height:1.3;font-weight:650;font-variant-numeric:tabular-nums}
+/* Tables become stacked cards on phones; set data-label on every td. */
+@media(max-width:700px){.mgr-table thead{display:none}.mgr-table,.mgr-table tbody,.mgr-table tr,.mgr-table td{display:block}.mgr-table tr{padding:10px 0;border-bottom:1px solid var(--border)}.mgr-table td{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border:0}.mgr-table td[data-label]::before{content:attr(data-label);color:var(--muted-foreground);font-size:12px}.mgr-table td:first-child{display:block}}
+.mgr-page .card > header h2{font-weight:650}
+.opx-topbar,.opx-topbar > .opx-actions{flex-wrap:nowrap}
+.opx-topbar > .opx-actions:first-child{min-width:0}
+#crumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:480px){.mgr-app-only{display:none}}

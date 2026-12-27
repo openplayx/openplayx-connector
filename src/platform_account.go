@@ -87,12 +87,13 @@ func (p *connectorPlatform) sealTarget(target *platformTarget) error {
 		target.SealedSecret, target.SecretTag = nil, ""
 		return nil
 	}
+	secret := target.publishedSecret()
 	source := serviceUUID(target.ServiceID)
-	tag := spaceSecretTag(key, target.Password, space, source)
+	tag := spaceSecretTag(key, secret, space, source)
 	if tag == target.SecretTag && target.SealedSecret != nil {
 		return nil
 	}
-	sealed, err := sealSpaceSecret(key, target.Password, space, source)
+	sealed, err := sealSpaceSecret(key, secret, space, source)
 	if err != nil {
 		return err
 	}
@@ -104,6 +105,11 @@ func (p *connectorPlatform) sealTarget(target *platformTarget) error {
 // application metadata plus the account, in the API's normalized form.
 func (t platformTarget) publishedDescriptor() obj {
 	descriptor := cloneDescriptor(t.SourceDescriptor)
+	if t.adapter() {
+		// The App talks to the MCP endpoint of this Connector, not to the
+		// software: its address, path and API key stay here.
+		descriptor = obj{"schemaVersion": 1, "kind": "mcp", "application": obj{"scheme": "http", "basePath": "/mcp"}}
+	}
 	if !t.hasAccount() {
 		return descriptor
 	}
@@ -132,33 +138,12 @@ func (p *connectorPlatform) targetViews() []obj {
 		view := obj{"id": t.ID, "name": t.Name, "type": t.Type, "host": t.Host, "port": t.Port, "synced": t.Synced,
 			"disabled": t.Disabled, "deleted": t.Deleted, "serviceId": t.ServiceID, "sourceDescriptor": cloneDescriptor(t.SourceDescriptor),
 			"username": t.Username, "domain": t.Domain, "hasPassword": t.Password != "", "passwordSynced": t.SealedSecret != nil,
+			"shared": t.shared(), "software": t.Software, "tools": t.toolsView(), "hostKey": t.HostKey,
+			"downloadTargetId": t.DownloadTargetID, "mapping": t.Mapping, "remote": t.Remote, "check": p.checks.view(t.ID),
 			"categories": t.categories(), "customCategories": t.Categories, "watchTargetId": t.WatchTargetID, "watchPath": t.WatchPath}
 		views = append(views, view)
 	}
 	return views
-}
-
-// requestSpaceKey starts a key request for an already bound Connector.
-func (p *connectorPlatform) requestSpaceKey(ctx context.Context) error {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.state.MachineToken == "" {
-		return errors.New("connector_not_bound")
-	}
-	if p.state.KeyProof != "" && time.Now().Before(p.state.KeyExpiresAt) {
-		return nil
-	}
-	seed, _, err := newSpacePairingKey()
-	if err != nil {
-		return err
-	}
-	result, _, err := p.request(ctx, "/connector/space-key/requests", p.state.MachineToken, obj{}, "")
-	if err != nil {
-		return err
-	}
-	p.state.PairingSeed, p.state.KeyProof, p.state.KeyCode = seed, stringValue(result["proof"]), stringValue(result["userCode"])
-	p.state.KeyExpiresAt = time.Now().Add(10 * time.Minute)
-	return p.save()
 }
 
 // claimSpaceKey polls a pending key request. Caller holds p.mu.

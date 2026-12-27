@@ -1,0 +1,156 @@
+{
+  "relations": {
+    "title": "Service relations",
+    "hint": "How your search, download and watch services work together. Being shared does not mean that a downloaded file can be played.",
+    "back": "Back to relations",
+    "backServices": "Back to services",
+    "save": "Save",
+    "addService": "Add service",
+    "editSearch": "Edit search link",
+    "editMapping": "Edit folder mapping",
+    "addMapping": "Set folder mapping",
+    "verify": "Verify folder mapping",
+    "at": "{name}: {text}",
+    "role": {
+      "search": "Search service",
+      "download": "Download service",
+      "watch": "Watch service"
+    },
+    "none": {
+      "search": "No search service linked",
+      "watch": "No watch folder set"
+    },
+    "label": {
+      "linked": "Linked",
+      "missing": "Not set",
+      "unchecked": "Not verified"
+    },
+    "step": {
+      "search": "Search to download",
+      "searchSaved": "{name} is linked to this download service. The link is saved on this Connector only.",
+      "searchMissing": "No search service is linked to this download service yet",
+      "mapping": "Download and watch folder",
+      "mappingMissing": "Set where the download folder is in a watch service, so that the App can find finished files",
+      "mappingUnchecked": "{place} · not verified with a finished file yet",
+      "mappingPassed": "{place} · {file} has the same path and size · {when}",
+      "share": "Shared with the Space",
+      "sharePassed": "The download and watch services are shared",
+      "shareMissing": "Not shared or turned off: {name}",
+      "shareWaiting": "Waiting to sync with the Space",
+      "remote": "Remote access from the App",
+      "remotePassed": "The App has read data from {name} · {when}",
+      "remoteWaiting": "Play a file in the App once. A local check cannot prove this."
+    },
+    "empty": {
+      "download": "No download service yet",
+      "downloadHint": "Add a download service such as qBittorrent or yt-dlp first.",
+      "watch": "No file service yet",
+      "watchHint": "Finished files are played over SMB, WebDAV or SFTP. Add one of these first."
+    },
+    "open": {
+      "title": "Search services without a link",
+      "hint": "Choose the download service that takes their results.",
+      "link": "Link"
+    },
+    "gone": {
+      "title": "Relation not found",
+      "hint": "The service was removed, or its purpose or folder was changed."
+    },
+    "search": {
+      "title": "Link search and download",
+      "hint": "Choose the download service that takes the results of this search service.",
+      "pair": "Search service → download service",
+      "from": "Search service",
+      "to": "Download service",
+      "noDownload": "No link",
+      "localTitle": "Saved on this Connector",
+      "local": "The App and its assistant do not read this link yet. Saving it does not start any download.",
+      "next": "Next: set the watch folder",
+      "nextHint": "This link says nothing about where files are. You still set where the download folder is in a watch service, and verify it.",
+      "saveNext": "Save and set watch folder",
+      "saved": "The link of {name} is saved on this Connector",
+      "removed": "{name} is no longer linked"
+    },
+    "mapping": {
+      "title": "Set download and watch folder",
+      "hint": "Say where the download folder is in a watch service, so that both sides mean the same files.",
+      "downloadSide": "Download side",
+      "watchSide": "Watch side",
+      "downloadFolder": "Download folder",
+      "downloadFolderHint": "Set in {name} itself. It only tells the Connector the path of a file below that folder.",
+      "watch": "Watch service",
+      "choose": "Choose…",
+      "chooseFirst": "Choose a watch service first",
+      "folder": "Matching folder",
+      "folderHint": "Path of the download folder in this service. Leave empty for its root folder.",
+      "folderSMB": "Start with the share name, for example Media/Downloads",
+      "shareFirst": "Enter the share name and folder",
+      "browse": "Browse folders",
+      "how": "How it is verified",
+      "howHint": "After saving, the Connector looks for a few finished downloads at the same path in the watch service and compares their sizes. It reads file details only, never contents, and writes nothing.",
+      "save": "Save and verify",
+      "remove": "Remove mapping",
+      "removed": "The folder mapping of {name} was removed"
+    },
+    "browse": {
+      "title": "Folders of {name}",
+      "path": "Current folder",
+      "loading": "Reading the folder…",
+      "empty": "This folder is empty",
+      "denied": "This account may not list this folder. Go up, or type the path instead.",
+      "missing": "This folder does not exist",
+      "truncated": "Only the first {count} items are shown. You can also type the path.",
+      "up": "Up one level",
+      "retry": "Try again",
+      "choose": "Use this folder",
+      "keyNew": "Confirm the server fingerprint",
+      "keyNewHint": "This is the first connection to this SFTP server. Compare the fingerprint with the one shown on the server.",
+      "keyChanged": "The server fingerprint has changed",
+      "keyChangedHint": "The server may have been reinstalled, or something is posing as it. Make sure before you trust it.",
+      "keyTrust": "Trust and continue"
+    },
+    "result": {
+      "title": "Download and watch folder",
+      "hint": "The folder mapping is saved. The result only says that this computer finds the same file.",
+      "passed": "Both sides are the same file",
+      "failed": "The same file was not found",
+      "pending": "Cannot verify yet",
+      "checking": "Verifying…",
+      "checkingHint": "This takes up to 20 seconds",
+      "waiting": "Not verified yet",
+      "sample": "Compared file",
+      "downloadBytes": "Size in the download service",
+      "watchBytes": "Size in the watch service",
+      "running": "Verifying…",
+      "again": "Verify again",
+      "openService": "Check service settings",
+      "at": "Verified: {when}",
+      "incomplete": "Verification not completed"
+    },
+    "codes": {
+      "no_sample": "There is no finished download to compare yet",
+      "verify_unsupported": "This download service does not list its finished files",
+      "file_not_found": "The file is not in the matching folder of the watch service",
+      "size_differs": "The file sizes differ",
+      "not_found": "The folder does not exist in the watch service",
+      "mapping_missing": "No watch folder is set",
+      "invalid_search_service": "Choose a service that is used for search",
+      "invalid_download_service": "Choose a service that is used for downloads",
+      "invalid_watch_service": "Choose an SMB, WebDAV or SFTP service",
+      "invalid_watch_path": "The folder path is not valid"
+    },
+    "repair": {
+      "no_sample": "The mapping is saved. Come back and verify once a download has finished.",
+      "verify_unsupported": "The mapping is saved but cannot be verified here. Play a finished file in the App to make sure.",
+      "file_not_found": "The folder must be the same one that {name} downloads into, not one level above or below. Edit the mapping and choose again. If the files were moved or deleted, verify after the next download.",
+      "not_found": "It may have been renamed or moved. Edit the mapping and choose it again.",
+      "size_differs": "The file may still be copied, or the watch service has another copy. Verify again later, and check the folder if they still differ.",
+      "access_denied": "Let the account of the watch service read this folder, or use another account, then verify again.",
+      "auth_failed": "Update the account or token of this service, then verify again.",
+      "password_missing": "Enter the password or token of this service, then verify again.",
+      "host_key_unknown": "Edit the mapping, choose \"Browse folders\" and confirm the server fingerprint, then verify again.",
+      "host_key_changed": "Make sure it is your server. Then edit the mapping, choose \"Browse folders\" and confirm the new fingerprint.",
+      "other": "Make sure the service is running and its address is right, then verify again. The mapping is kept."
+    }
+  }
+}

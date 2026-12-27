@@ -10,6 +10,8 @@ import (
 
 const desktopRunKey = `Software\Microsoft\Windows\CurrentVersion\Run`
 
+func desktopStartupSupported() bool { return true }
+
 func desktopStartupEnabled() (bool, error) {
 	key, err := registry.OpenKey(registry.CURRENT_USER, desktopRunKey, registry.QUERY_VALUE)
 	if err == registry.ErrNotExist {

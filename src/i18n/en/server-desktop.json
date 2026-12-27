@@ -1,0 +1,5 @@
+{
+  "本地可用：{counts}": "Available locally: {counts}",
+  "远程已验证：{counts}": "Verified remotely: {counts}",
+  "退出 Connector？重新启动之前，已共享的服务无法从外部访问。": "Quit Connector? Shared services cannot be reached remotely until it runs again."
+}

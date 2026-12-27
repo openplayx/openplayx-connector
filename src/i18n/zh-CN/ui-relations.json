@@ -1,0 +1,156 @@
+{
+  "relations": {
+    "title": "服务协同",
+    "hint": "查看搜索、下载和播放服务之间的关联。已共享不代表下载的文件一定能播放。",
+    "back": "返回服务协同",
+    "backServices": "返回服务",
+    "save": "保存",
+    "addService": "添加服务",
+    "editSearch": "编辑搜索关联",
+    "editMapping": "编辑目录映射",
+    "addMapping": "配置目录映射",
+    "verify": "验证目录映射",
+    "at": "{name}：{text}",
+    "role": {
+      "search": "搜索服务",
+      "download": "下载服务",
+      "watch": "播放服务"
+    },
+    "none": {
+      "search": "未关联搜索服务",
+      "watch": "未设置播放目录"
+    },
+    "label": {
+      "linked": "已关联",
+      "missing": "待配置",
+      "unchecked": "待验证"
+    },
+    "step": {
+      "search": "搜索与下载关联",
+      "searchSaved": "{name} 已关联到此下载服务。这项关联只保存在本机 Connector 中。",
+      "searchMissing": "还没有搜索服务关联到此下载服务",
+      "mapping": "下载与播放目录",
+      "mappingMissing": "设置下载文件夹在播放服务中的位置后，App 才能找到下载好的文件",
+      "mappingUnchecked": "{place} · 还没有用下载好的文件验证",
+      "mappingPassed": "{place} · {file} 的路径和大小一致 · {when}",
+      "share": "共享到 Space",
+      "sharePassed": "下载和播放服务都已共享",
+      "shareMissing": "尚未共享或已停用：{name}",
+      "shareWaiting": "等待与 Space 同步",
+      "remote": "从 App 远程访问",
+      "remotePassed": "App 已从 {name} 读取过数据 · {when}",
+      "remoteWaiting": "需要在 App 中实际播放一次，本机检测不能代替"
+    },
+    "empty": {
+      "download": "还没有下载服务",
+      "downloadHint": "先添加 qBittorrent、yt-dlp 等下载服务，再设置关联。",
+      "watch": "还没有文件共享服务",
+      "watchHint": "下载好的文件需要通过 SMB、WebDAV 或 SFTP 播放，请先添加其中一种。"
+    },
+    "open": {
+      "title": "未关联的搜索服务",
+      "hint": "选择由哪个下载服务接收它们的搜索结果。",
+      "link": "关联下载服务"
+    },
+    "gone": {
+      "title": "找不到这项关联",
+      "hint": "服务已被移除，或用途、目录设置已更改。"
+    },
+    "search": {
+      "title": "配置搜索与下载关联",
+      "hint": "选择由哪个下载服务接收这个搜索服务的结果。",
+      "pair": "搜索服务 → 下载服务",
+      "from": "搜索服务",
+      "to": "下载服务",
+      "noDownload": "不关联",
+      "localTitle": "保存在本机 Connector 中",
+      "local": "App 和问问目前还不会读取这项关联。保存关联不会开始任何下载。",
+      "next": "下一步：设置播放目录",
+      "nextHint": "搜索与下载关联不包含文件位置。还需要设置下载文件夹在播放服务中的位置，并进行验证。",
+      "saveNext": "保存并设置播放目录",
+      "saved": "已在本机保存 {name} 的关联",
+      "removed": "已取消 {name} 的关联"
+    },
+    "mapping": {
+      "title": "配置下载与播放目录",
+      "hint": "指出下载文件夹在播放服务中的位置，让两边对应同一批文件。",
+      "downloadSide": "下载侧",
+      "watchSide": "播放侧",
+      "downloadFolder": "下载目录",
+      "downloadFolderHint": "由 {name} 自己的设置决定。它只告诉 Connector 文件在下载目录中的相对路径。",
+      "watch": "播放服务",
+      "choose": "请选择",
+      "chooseFirst": "请先选择播放服务",
+      "folder": "对应的目录",
+      "folderHint": "下载目录在这个服务中的路径，留空表示根目录",
+      "folderSMB": "以共享名称开头，例如 Media/Downloads",
+      "shareFirst": "请填写共享名称和目录",
+      "browse": "浏览目录",
+      "how": "验证方式",
+      "howHint": "保存后，Connector 会选取几个已完成的下载，在播放服务中查找同一路径的文件并比较大小。只读取文件信息，不读取内容，也不写入文件。",
+      "save": "保存并验证",
+      "remove": "取消映射",
+      "removed": "已取消 {name} 的目录映射"
+    },
+    "browse": {
+      "title": "{name} 的目录",
+      "path": "当前位置",
+      "loading": "正在读取目录…",
+      "empty": "这个目录是空的",
+      "denied": "这个账号不能查看此目录。可以返回上一级，或直接填写路径。",
+      "missing": "找不到这个目录",
+      "truncated": "内容较多，只显示前 {count} 项。可以直接填写路径。",
+      "up": "上一级",
+      "retry": "重试",
+      "choose": "选择此目录",
+      "keyNew": "请确认服务器指纹",
+      "keyNewHint": "这是第一次连接这台 SFTP 服务器。请核对指纹与服务器上显示的一致。",
+      "keyChanged": "服务器指纹已变化",
+      "keyChangedHint": "服务器可能重装过，也可能有人在冒充它。请核实后再信任。",
+      "keyTrust": "信任并继续"
+    },
+    "result": {
+      "title": "下载与播放目录",
+      "hint": "目录映射已保存。验证结果只代表本机能找到同一文件。",
+      "passed": "两边是同一个文件",
+      "failed": "没有找到同一个文件",
+      "pending": "暂时无法验证",
+      "checking": "正在验证…",
+      "checkingHint": "最多需要 20 秒",
+      "waiting": "还没有验证",
+      "sample": "对比的文件",
+      "downloadBytes": "下载服务中的大小",
+      "watchBytes": "播放服务中的大小",
+      "running": "正在验证…",
+      "again": "重新验证",
+      "openService": "检查服务设置",
+      "at": "验证时间：{when}",
+      "incomplete": "验证未完成"
+    },
+    "codes": {
+      "no_sample": "还没有已完成的下载可供对比",
+      "verify_unsupported": "这个下载服务不提供已完成文件的列表",
+      "file_not_found": "播放服务的对应目录中没有这个文件",
+      "size_differs": "两边的文件大小不同",
+      "not_found": "播放服务中没有设置的目录",
+      "mapping_missing": "还没有设置播放目录",
+      "invalid_search_service": "请选择用途为搜索的服务",
+      "invalid_download_service": "请选择用途为下载的服务",
+      "invalid_watch_service": "请选择 SMB、WebDAV 或 SFTP 服务",
+      "invalid_watch_path": "目录路径无效"
+    },
+    "repair": {
+      "no_sample": "映射已保存。下载完成一个文件后，再回到这里验证。",
+      "verify_unsupported": "映射已保存，但无法在这里自动验证。请在 App 中播放一个下载好的文件来确认。",
+      "file_not_found": "所选目录应当与 {name} 的下载目录是同一个文件夹，不能多一级或少一级。请编辑映射重新选择。如果文件已被移动或删除，请等新的下载完成后再验证。",
+      "not_found": "目录可能已改名或移动，请编辑映射重新选择。",
+      "size_differs": "文件可能还在复制，或者播放服务中是另一份副本。请稍后重新验证，仍然不同时请检查所选目录。",
+      "access_denied": "请允许播放服务的账号读取这个目录，或更换账号后重新验证。",
+      "auth_failed": "请更新这个服务的账号或令牌，然后重新验证。",
+      "password_missing": "请为这个服务填写密码或令牌，然后重新验证。",
+      "host_key_unknown": "请编辑映射，点“浏览目录”并确认服务器指纹，然后重新验证。",
+      "host_key_changed": "请先核实服务器，再编辑映射，点“浏览目录”并确认新的指纹。",
+      "other": "请确认服务正在运行、地址正确，然后重新验证。映射已保留。"
+    }
+  }
+}

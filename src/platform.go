@@ -16,6 +16,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"reflect"
 	"runtime"
 	"strconv"
 	"strings"
@@ -57,8 +58,32 @@ type platformTarget struct {
 	// Where finished downloads can be watched: another target and a folder in it.
 	WatchTargetID string `json:"watchTargetId,omitempty"`
 	WatchPath     string `json:"watchPath,omitempty"`
+	// Shared is nil for services saved before sharing became an explicit step:
+	// those stay published. New services are local until the user shares them.
+	Shared *bool `json:"shared,omitempty"`
+	// Software names the product behind the type, e.g. "qbittorrent" for an MCP
+	// service. "jackett" and "prowlarr" are served by search_adapter.go.
+	Software string `json:"software,omitempty"`
+	// AdapterToken protects the MCP endpoint this Connector runs for an adapter.
+	AdapterToken string `json:"adapterToken,omitempty"`
+	// Tools limits the MCP tools the App may call; nil allows all (gateway).
+	Tools *toolPolicy `json:"tools,omitempty"`
+	// HostKey is the SSH host key fingerprint the user accepted.
+	HostKey string `json:"hostKey,omitempty"`
+	// DownloadTargetID is the download service a search service hands over to.
+	DownloadTargetID string `json:"downloadTargetId,omitempty"`
+	// Mapping is the last check that a finished download is the same file in
+	// the watch service. It is dropped when either side changes.
+	Mapping *mappingReport `json:"mapping,omitempty"`
+	// Remote is the last time a Space device really read from this service.
+	Remote *remoteAccess `json:"remote,omitempty"`
 }
+
+func (t platformTarget) shared() bool { return t.Shared == nil || *t.Shared }
+
 type platformState struct {
+	// ConnectorName is the device name chosen when binding.
+	ConnectorName   string           `json:"connectorName,omitempty"`
 	Environment     string           `json:"environment,omitempty"`
 	HighestRevision string           `json:"highestRevision,omitempty"`
 	Schema          int              `json:"schemaVersion"`
@@ -103,6 +128,10 @@ type connectorPlatform struct {
 	reportFault  string
 	// Asks run to look at the MCP services again (service_category.go).
 	recheck chan struct{}
+	gateway *serviceGateway
+	checks  *checkBoard
+	// Why the last pairing code stopped working: "", "expired" or "rejected".
+	pairingEnd string
 }
 
 const platformOrigin = "https://api.openplayx.com"
@@ -118,10 +147,13 @@ func newConnectorPlatform(s *Store, r *Runtime) (*connectorPlatform, error) {
 		return nil, err
 	}
 	p := &connectorPlatform{environment: environment, state: state, store: s, runtime: r, origin: origin, client: &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, probe: probeTCP, recheck: make(chan struct{}, 1)}
+	p.gateway = newServiceGateway(p.remoteAccessed)
+	p.checks = newCheckBoard()
 	p.pickupEnrollment()
 	return p, nil
 }
 func (p *connectorPlatform) save() error {
+	p.tidyRelations()
 	p.state.Environment = p.environment
 	return atomicWrite(p.store.file(platformStateFile(p.environment)), p.state)
 }
@@ -180,30 +212,7 @@ func (p *connectorPlatform) requestAs(ctx context.Context, method, path, token s
 	return result, response.StatusCode, nil
 }
 func (p *connectorPlatform) begin(ctx context.Context, name string) error {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.state.MachineToken != "" {
-		return errors.New("connector_already_bound")
-	}
-	if p.state.Proof != "" && time.Now().Before(p.state.ExpiresAt) {
-		return nil
-	}
-	if len(strings.TrimSpace(name)) < 1 || len(name) > 128 {
-		return errors.New("invalid_name")
-	}
-	seed, _, err := newSpacePairingKey()
-	if err != nil {
-		return err
-	}
-	result, _, err := p.request(ctx, "/connector/bindings", "", obj{"name": name}, "")
-	if err != nil {
-		return err
-	}
-	p.state.PairingSeed = seed
-	p.state.Proof = stringValue(result["proof"])
-	p.state.Code = stringValue(result["userCode"])
-	p.state.ExpiresAt = time.Now().Add(10 * time.Minute)
-	return p.save()
+	return p.beginPairing(ctx, name, false)
 }
 
 // Serialize with sync so an in-flight profile cannot restore the old binding.
@@ -329,8 +338,26 @@ func (p *connectorPlatform) changeWithAccount(id, name, kind, host string, port 
 		} else if target.Type != kind {
 			target.SourceDescriptor = nil
 		}
+		moved := target
+		moved.Type, moved.Host, moved.Port = kind, host, port
+		if !sameEndpoint(p.state.Targets[index], moved) && account != nil && account.Password == nil && target.Password != "" && target.Type == kind && (account.Username != "" || tokenOnly(kind)) {
+			// Never send a saved password to an address it was not saved for.
+			return errors.New("password_missing")
+		}
+		if target.Tools != nil && moved.tlsApplication() {
+			// HTTPS hides the calls, so the tool limits would silently stop
+			// working. The user has to share the service again knowingly.
+			unshared := false
+			target.Shared, target.Tools = &unshared, nil
+		}
+		if !reflect.DeepEqual(p.state.Targets[index].SourceDescriptor, target.SourceDescriptor) {
+			target.connectionChanged()
+		}
 		if target.Type != kind || target.Host != host || target.Port != port {
 			target.Detected = nil
+			target.HostKey = ""
+			target.connectionChanged()
+			p.forgetMappings(target.ID)
 		}
 		if kind != "mcp" {
 			target.WatchTargetID, target.WatchPath = "", ""
@@ -341,6 +368,10 @@ func (p *connectorPlatform) changeWithAccount(id, name, kind, host string, port 
 		target.Port = port
 		target.Disabled = disabled
 		if account != nil {
+			if account.Password != nil && *account.Password != target.Password || account.Username != target.Username || account.Domain != target.Domain {
+				target.connectionChanged()
+				p.checks.forget(target.ID)
+			}
 			account.apply(&target)
 		} else {
 			platformAccount{Username: target.Username, Domain: target.Domain}.apply(&target)
@@ -364,7 +395,9 @@ func (p *connectorPlatform) changeWithAccount(id, name, kind, host string, port 
 }
 func (p *connectorPlatform) synchronizeTargets(ctx context.Context) error {
 	for index, target := range p.state.Targets {
-		if target.ServiceID != "" {
+		// A frozen registration may already exist remotely: finish it, so the
+		// reconciliation below can remove a service that is no longer shared.
+		if target.ServiceID != "" || !target.shared() && target.Registration == nil {
 			continue
 		}
 		key := target.ID
@@ -438,6 +471,28 @@ func (p *connectorPlatform) synchronizeTargets(ctx context.Context) error {
 			}
 			continue
 		}
+		if !target.shared() {
+			if found && service["status"] != "deleting" && service["status"] != "deleted" {
+				result, _, err := p.requestAs(ctx, "DELETE", "/connector/services/"+url.PathEscape(target.ServiceID), p.state.MachineToken, obj{}, "", revision)
+				if err != nil {
+					return err
+				}
+				revision = stringValue(result["revision"])
+			}
+			if target.ServiceID != "" {
+				delete(remote, target.ServiceID)
+				// Sharing again registers a new identity.
+				target.ServiceID = ""
+				target.Generation++
+				target.SealedSecret, target.SecretTag, target.Remote = nil, "", nil
+				p.state.Targets[index] = target
+				if err := p.save(); err != nil {
+					return err
+				}
+			}
+			index++
+			continue
+		}
 		if !found {
 			// Persist a fresh generation instead of replaying a retired registration.
 			target.ServiceID = ""
@@ -497,6 +552,8 @@ func (p *connectorPlatform) view() obj {
 		nodes, _ = p.profile["nodes"].([]any)
 	}
 	result := obj{"environment": p.environment, "apiOrigin": p.origin, "bound": p.state.MachineToken != "", "connectorId": p.state.ConnectorID, "nodeId": p.state.NodeID, "nodes": nodes, "services": p.targetViews(), "spaceKey": p.state.SpaceKey != nil, "error": p.fault, "components": p.runtime.Components(), "version": version, "lastSync": p.lastSync, "nodeHealth": p.nodeLatencies(), "reportedNodeId": p.reportedNode, "reportError": p.reportFault}
+	result["connectorName"], result["spaceId"] = p.state.ConnectorName, p.state.SpaceID
+	p.pairingView(result)
 	if p.state.KeyProof != "" && time.Now().Before(p.state.KeyExpiresAt) {
 		result["pairingPurpose"] = "space_key"
 		result["userCode"] = p.state.KeyCode
@@ -545,16 +602,16 @@ func pairingQR(code string, seed []byte) string {
 func (p *connectorPlatform) sync(ctx context.Context) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.expirePairing()
 	if p.state.MachineToken == "" {
-		if p.state.Proof == "" || time.Now().After(p.state.ExpiresAt) {
+		if p.state.Proof == "" {
 			return nil
 		}
 		result, status, err := p.request(ctx, "/connector/bindings/claim", "", obj{"proof": p.state.Proof}, "")
 		if err != nil {
 			if err.Error() == "invalid_challenge" {
-				// Expired, cancelled or already used: allow a fresh binding.
-				p.state.Proof, p.state.Code, p.state.Enrollment = "", "", ""
-				_ = p.save()
+				// Expired, withdrawn or already used: allow a fresh binding.
+				_ = p.endPairing(pairingBind, refusedPairing(p.state.ExpiresAt))
 			}
 			return err
 		}
@@ -575,15 +632,11 @@ func (p *connectorPlatform) sync(ctx context.Context) error {
 				p.state.SpaceKey = key
 			}
 		}
-		p.state.PairingSeed = nil
-		p.state.Proof = ""
-		p.state.Code = ""
-		p.state.Enrollment = ""
-		if err = p.save(); err != nil {
+		if err = p.endPairing(pairingBind, ""); err != nil {
 			return err
 		}
 	}
-	p.claimSpaceKey(ctx)
+	p.pollSpaceKey(ctx)
 	profile, status, err := p.request(ctx, "/connector/config", p.state.MachineToken, nil, "")
 	if err != nil {
 		if status == 401 || status == 403 {
@@ -668,7 +721,7 @@ func (p *connectorPlatform) applyProfile(profile obj) error {
 		p.baseHash = ""
 		return errors.New("selected_node_unavailable")
 	}
-	plan, baseHash, hash, err := platformPlan(profile, node, p.state.Targets)
+	plan, baseHash, hash, err := platformPlan(profile, node, p.gateway.routed(p.state.Targets))
 	if err != nil {
 		return err
 	}
@@ -748,7 +801,7 @@ func platformPlan(profile, node obj, targets []platformTarget) (*Plan, string, s
 	proxies := []any{}
 	services, _ := profile["services"].([]any)
 	for _, target := range targets {
-		if target.Deleted || target.Disabled {
+		if target.Deleted || target.Disabled || !target.shared() {
 			continue
 		}
 		for _, item := range services {
@@ -774,6 +827,7 @@ func platformPlan(profile, node obj, targets []platformTarget) (*Plan, string, s
 }
 func (p *connectorPlatform) run(ctx context.Context) {
 	go p.watchCategories(ctx)
+	go p.watchChecks(ctx)
 	for {
 		err := p.sync(ctx)
 		p.mu.Lock()
@@ -794,11 +848,14 @@ func (m *ManagerServer) platformRequest(w http.ResponseWriter, r *http.Request, 
 	if p == nil {
 		return cfgErr("notFound", "仅 Connector 支持平台连接。", 404)
 	}
+	route, routed := platformRoutes[r.Method+" "+r.RequestURI]
 	if r.Method != http.MethodGet {
 		// Serialize browser writes with environment selection. A stale tab must
 		// never unbind or publish a service into a different active environment.
-		p.operationMu.Lock()
-		defer p.operationMu.Unlock()
+		if !route.concurrent {
+			p.operationMu.Lock()
+			defer p.operationMu.Unlock()
+		}
 		expected := r.Header.Get("X-OPX-Platform-Environment")
 		if expected == "" {
 			expected = platformProduction
@@ -810,25 +867,8 @@ func (m *ManagerServer) platformRequest(w http.ResponseWriter, r *http.Request, 
 			return cfgErr("environmentChanged", "环境已变化，请刷新后重试。", 409)
 		}
 	}
-	switch {
-	case r.RequestURI == "/api/platform/scan" && r.Method == "GET":
-		m.reply(w, 200, connectorScanner.view(), nil)
-		return nil
-	case r.RequestURI == "/api/platform/scan" && r.Method == "POST":
-		first, okFirst := intValue(data["portStart"])
-		last, okLast := intValue(data["portEnd"])
-		if !okFirst || !okLast {
-			first, last = 1, 65535
-		}
-		if err := connectorScanner.start(int(first), int(last)); err != nil {
-			return cfgErr("scanFailed", "局域网扫描未开始："+err.Error(), 409)
-		}
-		m.reply(w, 200, connectorScanner.view(), nil)
-		return nil
-	case r.RequestURI == "/api/platform/scan/cancel" && r.Method == "POST":
-		connectorScanner.stop()
-		m.reply(w, 200, connectorScanner.view(), nil)
-		return nil
+	if routed {
+		return m.platformRoute(w, r, p, route, data)
 	}
 	var err error
 	switch {
@@ -838,10 +878,6 @@ func (m *ManagerServer) platformRequest(w http.ResponseWriter, r *http.Request, 
 			return cfgErr("confirmationRequired", "请确认切换环境后再继续。", 400)
 		}
 		err = p.switchEnvironment(stringValue(data["environment"]))
-	case r.Method == "POST" && r.RequestURI == "/api/platform/bind":
-		err = p.begin(r.Context(), stringValue(data["name"]))
-	case r.Method == "POST" && r.RequestURI == "/api/platform/space-key":
-		err = p.requestSpaceKey(r.Context())
 	case r.Method == "POST" && r.RequestURI == "/api/platform/unbind":
 		if confirmed, _ := data["confirm"].(bool); !confirmed {
 			return cfgErr("confirmationRequired", "请确认解绑后再继续。", 400)
@@ -854,18 +890,18 @@ func (m *ManagerServer) platformRequest(w http.ResponseWriter, r *http.Request, 
 		}
 		account, accountErr := accountFromRequest(data)
 		if accountErr != nil {
-			return cfgErr("platformFailed", "平台操作未完成："+accountErr.Error(), 400)
+			return platformError(accountErr)
 		}
 		metadata, metadataErr := metadataFromRequest(data)
 		if metadataErr == nil {
 			metadataErr = p.checkMetadata(metadata)
 		}
 		if metadataErr != nil {
-			return cfgErr("platformFailed", "平台操作未完成："+metadataErr.Error(), 400)
+			return platformError(metadataErr)
 		}
 		name := strings.TrimSpace(stringValue(data["name"]))
 		if err = p.addWithAccount(name, stringValue(data["type"]), strings.TrimSpace(stringValue(data["host"])), int(number), account, descriptorFromRequest(data)); err == nil {
-			err = p.setMetadata(name, metadata)
+			err = errors.Join(p.setMetadata(name, metadata), p.setOptions(name, data, true))
 			p.recheckCategories()
 		}
 	case r.Method == "POST" && r.RequestURI == "/api/platform/services/update":
@@ -876,18 +912,18 @@ func (m *ManagerServer) platformRequest(w http.ResponseWriter, r *http.Request, 
 		disabled, _ := data["disabled"].(bool)
 		account, accountErr := accountFromRequest(data)
 		if accountErr != nil {
-			return cfgErr("platformFailed", "平台操作未完成："+accountErr.Error(), 400)
+			return platformError(accountErr)
 		}
 		metadata, metadataErr := metadataFromRequest(data)
 		if metadataErr == nil {
 			metadataErr = p.checkMetadata(metadata)
 		}
 		if metadataErr != nil {
-			return cfgErr("platformFailed", "平台操作未完成："+metadataErr.Error(), 400)
+			return platformError(metadataErr)
 		}
 		name := strings.TrimSpace(stringValue(data["name"]))
 		if err = p.changeWithAccount(stringValue(data["id"]), name, stringValue(data["type"]), strings.TrimSpace(stringValue(data["host"])), int(number), disabled, false, &account, descriptorFromRequest(data)); err == nil {
-			err = p.setMetadata(name, metadata)
+			err = errors.Join(p.setMetadata(name, metadata), p.setOptions(name, data, false))
 			p.recheckCategories()
 		}
 	case r.Method == "POST" && r.RequestURI == "/api/platform/services/remove":
@@ -896,7 +932,7 @@ func (m *ManagerServer) platformRequest(w http.ResponseWriter, r *http.Request, 
 		return cfgErr("notFound", "接口不存在。", 404)
 	}
 	if err != nil {
-		return cfgErr("platformFailed", "平台操作未完成："+err.Error(), 400)
+		return platformError(err)
 	}
 	m.reply(w, 200, p.view(), nil)
 	return nil

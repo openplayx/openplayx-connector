@@ -1,0 +1,118 @@
+{
+  "settings": {
+    "title": "设置",
+    "hint": "管理 Space、本机安全和运行方式。",
+    "advancedHint": "通常不需要修改这里的内容。",
+    "tab": {
+      "general": "常规",
+      "advanced": "高级设置"
+    },
+    "space": {
+      "title": "Space 与设备",
+      "linked": "已绑定",
+      "notLinked": "未绑定",
+      "kept": "未绑定",
+      "keptTitle": "{count} 个服务的配置保存在这台设备上",
+      "keptHint": "目前没有共享任何服务。绑定 Space 后，由你选择要共享哪些。",
+      "notLinkedHint": "绑定 Space 后，可以选择把本地服务共享给 Space 中的设备。",
+      "device": "设备名称",
+      "id": "当前 Space",
+      "connectorId": "设备 ID",
+      "node": "当前中继节点",
+      "nodeWaiting": "正在选择…",
+      "hint": "要共享哪些服务，可在各服务的详情中管理。",
+      "cloud": "查看云端服务列表",
+      "unbind": "解除绑定",
+      "unbindTitle": "解除与 Space 的绑定？",
+      "unbindShared": "{count} 个已共享的服务将立即停止远程访问，并从 Space 中移除。",
+      "unbindNone": "目前没有共享的服务。解除绑定后，这台设备将离开 Space。",
+      "unbindKeep": "服务配置会保留在这台设备上，服务本身和文件不受影响。",
+      "unbindAgain": "重新绑定后不会自动恢复共享，需要重新选择。",
+      "unbound": "已解除绑定，服务配置已保留。",
+      "linkedNow": "已绑定 Space。",
+      "chooseShare": "已绑定 Space，请选择要共享的服务。"
+    },
+    "key": {
+      "title": "密码同步",
+      "on": "已授权",
+      "off": "未授权",
+      "onHint": "已共享服务的密码会加密后同步，只有 Space 中的设备能解开。",
+      "offHint": "目前不会同步服务密码，App 会在打开服务时要求输入。授权后，密码会加密同步给 Space 中的设备。",
+      "request": "授权密码同步",
+      "done": "密码同步已授权。"
+    },
+    "security": {
+      "title": "本机管理安全",
+      "hint": "管理密码保护这个页面，只保存在这台设备上。",
+      "set": "密码已设置",
+      "notSet": "未设置密码",
+      "signOut": "退出登录"
+    },
+    "password": {
+      "change": "修改管理密码",
+      "set": "设置管理密码",
+      "current": "当前密码",
+      "next": "新密码",
+      "first": "管理密码",
+      "again": "再次输入密码",
+      "rule": "至少 8 个字符。",
+      "short": "密码至少需要 8 个字符",
+      "differ": "两次输入的密码不一致",
+      "needCurrent": "请输入当前密码",
+      "save": "保存密码",
+      "saved": "密码已更新，其他浏览器需要重新登录。",
+      "others": "修改后，其他已登录的浏览器会退出。",
+      "signIn": "密码已保存，请使用新密码登录。"
+    },
+    "run": {
+      "title": "运行与启动",
+      "startup": "随系统启动",
+      "startupHint": "登录这台电脑后，Connector 自动在后台运行。",
+      "version": "版本",
+      "setup": "设置向导",
+      "setupHint": "按步骤绑定、添加并共享服务。",
+      "openSetup": "打开向导",
+      "advancedHint": "中继节点、平台环境和本机地址。",
+      "openAdvanced": "查看高级设置"
+    },
+    "nodes": {
+      "title": "中继节点",
+      "hint": "自动选择延迟最低的节点。节点不可用时会自动切换，App 会随之更新，无需手动选择。",
+      "none": "目前没有可用的节点。",
+      "afterLink": "绑定 Space 后显示。",
+      "latency": "{ms} 毫秒",
+      "unreachable": "无法连接",
+      "current": "使用中",
+      "pending": "使用中 · 等待同步",
+      "standby": "备用"
+    },
+    "environment": {
+      "title": "平台环境",
+      "label": "环境",
+      "hint": "每个环境分别保存自己的绑定和服务。日常使用请选择线上环境。",
+      "production": "线上环境",
+      "test": "开发者测试环境",
+      "switch": "切换环境",
+      "address": "平台地址：",
+      "confirmTitle": "切换到{name}？",
+      "stops": "当前的远程连接会停止，{count} 个已共享的服务在切换回来之前无法远程访问。",
+      "stopsNone": "当前的远程连接会停止。",
+      "keeps": "{name}的绑定和服务会保留，切换回来后恢复。",
+      "first": "首次切换到该环境时，只会复制本机的服务配置，需要重新绑定并选择要共享的服务。",
+      "done": "已切换到{name}。",
+      "testHint": "请先在 App 中选择测试服务器并重启 App，再确认绑定。"
+    },
+    "local": {
+      "title": "本机信息",
+      "address": "管理页地址",
+      "connection": "加密连接",
+      "forwarding": "服务转发",
+      "sync": "上次同步",
+      "running": "运行中",
+      "stopped": "未运行",
+      "failed": "运行失败",
+      "never": "尚未同步",
+      "hint": "管理页只能从这台设备或家庭网络访问。"
+    }
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "diag": {
+    "title": "Connection diagnosis",
+    "hint": "Checks the way from your home service to the App, step by step, and shows where it stops.",
+    "target": "Service to check",
+    "start": "Start check",
+    "running": "Checking…",
+    "again": "Check again",
+    "fixed": "Fixed it, check again",
+    "inSpace": "Shared with your Space",
+    "notInSpace": "This device only, not shared",
+    "path": "Steps",
+    "stages": "{n} stages",
+    "count": {
+      "passed": "{n} passed",
+      "failed": "{n} failed",
+      "pending": "{n} open",
+      "skipped": "{n} not run"
+    },
+    "view": {
+      "running": "Checking",
+      "runningHint": "This usually takes less than 20 seconds.",
+      "failed": "Connection problem found",
+      "waiting": "One step left: verify from the App",
+      "waitingHint": "The earlier checks found no problem, but the App has not used this service yet.",
+      "unfinished": "Some checks are not finished",
+      "verified": "Remote access verified",
+      "verifiedHint": "No problems found, and the App has used this service."
+    },
+    "reason": "{stage}: {reason}",
+    "changed": "Settings have changed, so the earlier result no longer applies. Check again.",
+    "unfinished": "Not finished",
+    "notNeeded": "No sign-in needed",
+    "needsFix": "Needs fixing",
+    "thenAgain": "Then check again.",
+    "kept": "Your service settings are kept.",
+    "stage": {
+      "local": {
+        "title": "Local service",
+        "hint": "Checks the service address, port and network",
+        "passed": "Connected"
+      },
+      "auth": {
+        "title": "Sign-in",
+        "hint": "Checks the account, password or token",
+        "passed": "Signed in"
+      },
+      "relay": {
+        "title": "Remote connection",
+        "hint": "Checks the connection between the Connector and the relay",
+        "passed": "Connected"
+      },
+      "space": {
+        "title": "Sharing with the Space",
+        "hint": "Checks that the service is shared and synced",
+        "passed": "Shared and synced"
+      },
+      "app": {
+        "title": "Remote access from the App",
+        "hint": "Waits for the App to open this service remotely",
+        "passed": "Verified"
+      }
+    },
+    "panel": {
+      "scope": "What is checked",
+      "fix": "How to fix it",
+      "open": "What comes next",
+      "app": "Verify from the App",
+      "verified": "Verified"
+    },
+    "scope": {
+      "service": "Service",
+      "space": "Space",
+      "bound": "Linked",
+      "safe": "The check only uses saved settings. It changes nothing and never shows passwords on this page."
+    },
+    "app": {
+      "intro": "Only the App can complete this step:",
+      "open": "Open the OpenPlayX App on your phone and go to the same Space.",
+      "network": "Turn off Wi-Fi and use mobile data.",
+      "use": "Open “{name}” and browse, play or search once.",
+      "auto": "This page updates by itself once the App has reached the service."
+    },
+    "verified": "The App has reached {name} over the remote connection.",
+    "lastRead": "Last used from the App: {time} ({ago})",
+    "oldRead": "The App last reached this service at {time}. That does not mean it works right now.",
+    "fix": {
+      "check_device_on": "Check that the device is on and the service is running",
+      "edit_service": "Check the service type, address and port",
+      "enter_password": "Enter the password or token again",
+      "check_permission": "Check this account's permissions in the service",
+      "confirm_host_key": "Verify and confirm the server's fingerprint",
+      "check_internet": "Check that this device can reach the internet",
+      "allow_relay": "Check that the firewall allows outgoing relay connections; no public port is needed",
+      "restart_connector": "Restart the Connector",
+      "bind_space": "Link a Space",
+      "rebind_space": "Unlink, then link the Space again",
+      "enable_service": "Enable the service",
+      "share_service": "Share the service with the Space",
+      "request_space_key": "Approve the Space key in the App",
+      "retry_sync": "The Connector retries by itself; check again shortly",
+      "open_app": "Open the service in the App"
+    },
+    "do": {
+      "edit_service": "Edit service",
+      "enter_password": "Update sign-in",
+      "confirm_host_key": "Verify fingerprint",
+      "share_service": "Share service",
+      "bind_space": "Link a Space",
+      "rebind_space": "Open settings",
+      "request_space_key": "Approve key",
+      "enable_service": "Enable service"
+    },
+    "empty": "There is no service to check yet",
+    "emptyHint": "Add a service to check its local and remote connection here.",
+    "add": "Add service",
+    "report": {
+      "card": "Diagnosis report",
+      "hint": "You can send it to support. It has no names, addresses or passwords.",
+      "open": "Preview report",
+      "title": "Diagnosis report",
+      "contains": "Contains the version, system, service type, connection state and the result of each check. It does not contain service names, addresses, accounts, passwords or IDs.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "Copying did not work. The text is selected: press Ctrl+C or ⌘C.",
+      "close": "Close"
+    }
+  }
+}

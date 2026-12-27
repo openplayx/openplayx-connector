@@ -1,0 +1,103 @@
+{
+  "summary": {
+    "title": "连接概览",
+    "hint": "查看家庭服务在本地和外网的状态。",
+    "stat": {
+      "configured": "已配置服务",
+      "shared": "{n} 个已共享",
+      "off": "{n} 个已停用",
+      "local": "本地可用",
+      "none": "没有启用的服务",
+      "failed": "{n} 个检测失败",
+      "unchecked": "{n} 个未检测",
+      "allLocal": "全部通过",
+      "remote": "远程已验证",
+      "noneShared": "没有共享的服务",
+      "allRemote": "均已从 App 访问过",
+      "waiting": "{n} 个待 App 验证"
+    },
+    "tag": {
+      "error": "连接异常",
+      "warning": "需要处理",
+      "success": "已验证",
+      "next": "下一步"
+    },
+    "next": {
+      "rejected": {
+        "title": "Space 已不再接受此 Connector",
+        "body": "请在设置中解绑，然后重新绑定。服务配置会保留。",
+        "action": "前往设置"
+      },
+      "fault": {
+        "title": "远程连接需要处理",
+        "body": "{reason}。Connector 会自动重试，服务配置会保留。",
+        "action": "查看诊断"
+      },
+      "down": {
+        "title": "无法使用 {name}",
+        "body": "{reason}。修复后重新检查即可，现有配置会保留。",
+        "action": "开始诊断"
+      },
+      "account": {
+        "title": "{name} 认证失败",
+        "body": "{reason}。更新后重新检查即可，现有配置会保留。",
+        "action": "开始诊断"
+      },
+      "start": {
+        "title": "开始设置",
+        "body": "跟随向导添加第一个服务，并绑定你的 Space。",
+        "action": "开始设置"
+      },
+      "add": {
+        "title": "添加第一个服务",
+        "body": "添加家中的媒体库、文件或搜索服务，之后可以选择是否共享。",
+        "action": "添加服务"
+      },
+      "disabled": {
+        "title": "所有服务均已停用",
+        "body": "启用服务后，才能检测和使用。",
+        "action": "管理服务"
+      },
+      "bind": {
+        "title": "绑定 Space",
+        "body": "服务目前仅在本地可用。绑定后，可选择要在 App 中远程使用的服务。",
+        "action": "前往绑定"
+      },
+      "share": {
+        "title": "选择要共享的服务",
+        "body": "目前没有共享任何服务。共享后，{name} 才能在 App 中远程使用。",
+        "action": "前往共享"
+      },
+      "syncing": {
+        "title": "正在同步 {name}",
+        "body": "服务信息正在同步到 Space，通常很快就会完成。",
+        "action": "查看诊断"
+      },
+      "verify": {
+        "title": "还需要验证 {name}",
+        "body": "请在 App 中使用移动网络打开一次此服务。已共享不代表远程可用。",
+        "action": "验证远程访问"
+      },
+      "done": {
+        "title": "共享的服务都已从 App 访问过",
+        "body": "如果之后无法访问，可随时运行诊断。"
+      }
+    },
+    "table": "服务状态",
+    "tableHint": "本地连接、共享和远程验证分别显示。",
+    "manage": "管理服务",
+    "discover": "扫描发现",
+    "empty": "还没有服务。",
+    "column": {
+      "service": "服务",
+      "local": "本地连接",
+      "share": "共享状态",
+      "remote": "App 远程验证",
+      "action": "操作"
+    },
+    "diagnose": "诊断",
+    "diagnoseName": "诊断 {name}",
+    "synced": "上次与 Space 同步：{time}",
+    "neverSynced": "尚未与 Space 同步"
+  }
+}

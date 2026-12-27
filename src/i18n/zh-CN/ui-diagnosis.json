@@ -1,0 +1,129 @@
+{
+  "diag": {
+    "title": "连接诊断",
+    "hint": "逐步检查从家庭服务到 App 的连接，找出问题所在。",
+    "target": "检查对象",
+    "start": "开始检查",
+    "running": "正在检查…",
+    "again": "重新检查",
+    "fixed": "我已修复，重新检查",
+    "inSpace": "已共享到当前 Space",
+    "notInSpace": "仅本地，未共享",
+    "path": "检查路径",
+    "stages": "共 {n} 个阶段",
+    "count": {
+      "passed": "{n} 项通过",
+      "failed": "{n} 项失败",
+      "pending": "{n} 项待完成",
+      "skipped": "{n} 项未执行"
+    },
+    "view": {
+      "running": "正在检查",
+      "runningHint": "通常在 20 秒内完成。",
+      "failed": "发现连接问题",
+      "waiting": "还差一步：从 App 验证",
+      "waitingHint": "前面的检查没有发现问题，但还没有从 App 访问过此服务。",
+      "unfinished": "部分检查尚未完成",
+      "verified": "远程访问已验证",
+      "verifiedHint": "所有检查均未发现问题，App 也成功访问过此服务。"
+    },
+    "reason": "{stage}：{reason}",
+    "changed": "设置已更改，之前的结果不再适用，请重新检查。",
+    "unfinished": "未完成",
+    "notNeeded": "无需登录",
+    "needsFix": "需要修复",
+    "thenAgain": "完成后重新检查。",
+    "kept": "现有的服务配置会保留。",
+    "stage": {
+      "local": {
+        "title": "本地服务",
+        "hint": "检查服务的地址、端口和网络",
+        "passed": "连接正常"
+      },
+      "auth": {
+        "title": "访问凭据",
+        "hint": "检查账号、密码或令牌",
+        "passed": "登录成功"
+      },
+      "relay": {
+        "title": "远程通道",
+        "hint": "检查 Connector 与 Relay 的连接",
+        "passed": "连接正常"
+      },
+      "space": {
+        "title": "Space 共享",
+        "hint": "检查服务是否已共享并同步",
+        "passed": "已共享并同步"
+      },
+      "app": {
+        "title": "App 远程访问",
+        "hint": "等待 App 从远程打开此服务",
+        "passed": "已验证"
+      }
+    },
+    "panel": {
+      "scope": "检查范围",
+      "fix": "如何修复",
+      "open": "接下来",
+      "app": "从 App 验证",
+      "verified": "验证通过"
+    },
+    "scope": {
+      "service": "服务",
+      "space": "Space",
+      "bound": "已绑定",
+      "safe": "检查只使用已保存的设置，不会更改配置，也不会在页面上显示密码。"
+    },
+    "app": {
+      "intro": "这一步只能在 App 中完成：",
+      "open": "在手机上打开 OpenPlayX App，进入同一个 Space。",
+      "network": "关闭 Wi-Fi，改用移动网络。",
+      "use": "打开「{name}」，浏览、播放或搜索一次。",
+      "auto": "App 访问成功后，此页面会自动更新。"
+    },
+    "verified": "App 已通过远程连接成功访问 {name}。",
+    "lastRead": "App 上次访问：{time}（{ago}）",
+    "oldRead": "App 上次访问成功是在 {time}，不代表现在可用。",
+    "fix": {
+      "check_device_on": "确认设备已开机，且服务正在运行",
+      "edit_service": "检查服务的类型、地址和端口",
+      "enter_password": "重新输入密码或令牌",
+      "check_permission": "在服务中检查此账号的权限",
+      "confirm_host_key": "核对并确认服务器指纹",
+      "check_internet": "确认此设备可以访问互联网",
+      "allow_relay": "检查防火墙是否阻止 Relay 连接；无需开放公网端口",
+      "restart_connector": "重新启动 Connector",
+      "bind_space": "绑定 Space",
+      "rebind_space": "解绑后重新绑定 Space",
+      "enable_service": "启用此服务",
+      "share_service": "将服务共享到 Space",
+      "request_space_key": "在 App 中授权 Space 密钥",
+      "retry_sync": "Connector 会自动重试，稍后重新检查",
+      "open_app": "在 App 中打开此服务"
+    },
+    "do": {
+      "edit_service": "编辑服务",
+      "enter_password": "更新凭据",
+      "confirm_host_key": "核对指纹",
+      "share_service": "共享服务",
+      "bind_space": "前往绑定",
+      "rebind_space": "前往设置",
+      "request_space_key": "前往授权",
+      "enable_service": "启用服务"
+    },
+    "empty": "还没有可以检查的服务",
+    "emptyHint": "添加服务后，可在这里检查它的本地和远程连接。",
+    "add": "添加服务",
+    "report": {
+      "card": "诊断报告",
+      "hint": "可发送给支持人员，不含名称、地址和密码。",
+      "open": "预览报告",
+      "title": "诊断报告",
+      "contains": "报告为英文，包含版本、系统、服务类型、连接状态和各项检查结果；不含服务名称、地址、账号、密码和 ID。",
+      "copy": "复制",
+      "copied": "已复制",
+      "copyFailed": "无法自动复制，已为你选中全文，请按 Ctrl+C 或 ⌘C。",
+      "close": "关闭"
+    }
+  }
+}

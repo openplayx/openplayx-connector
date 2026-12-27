@@ -302,6 +302,7 @@ func cmdServe(args []string) error {
 			return err
 		}
 		server.platform = platform
+		server.admin.minimum = 8
 		ctx, cancel := context.WithCancel(context.Background())
 		platformCancel = cancel
 		platformDone = make(chan struct{})

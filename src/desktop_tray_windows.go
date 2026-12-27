@@ -65,8 +65,9 @@ type windowsTray struct {
 	notify                trayNotifyData
 	mu                    sync.Mutex
 	state                 string
+	local, remote         string // service counts, see desktopCounts
 	lastErr               error
-	stopping              bool
+	stopping, confirming  bool // tray thread only
 }
 
 func (t *windowsTray) showError(err error) {
@@ -87,11 +88,23 @@ func (t *windowsTray) refresh() {
 	state, err := desktopOwnerCall(t.store, "status")
 	t.mu.Lock()
 	t.state = stringValue(state["state"])
+	t.local, t.remote = desktopCounts(state)
 	if err != nil {
 		t.state = "unavailable"
 	}
 	t.mu.Unlock()
 	trayProc("PostMessageW").Call(t.window, trayUpdate, 0, 0)
+}
+
+// confirmQuit asks first: quitting cuts off remote access.
+func (t *windowsTray) confirmQuit() bool {
+	if t.confirming || t.stopping {
+		return false // the dialog still delivers tray clicks
+	}
+	t.confirming = true
+	defer func() { t.confirming = false }()
+	answer, err := windows.MessageBox(windows.HWND(t.window), trayUTF16(desktopQuitQuestion()), trayUTF16("OpenPlayX Connector"), windows.MB_OKCANCEL|windows.MB_ICONWARNING|windows.MB_DEFBUTTON2|windows.MB_SETFOREGROUND)
+	return err != nil || answer == 1 // IDOK; a dialog that cannot open must not trap the user
 }
 func (t *windowsTray) stop() {
 	if t.stopping {
@@ -116,9 +129,14 @@ func (t *windowsTray) menu() {
 		trayProc("AppendMenuW").Call(menu, flags, id, uintptr(unsafe.Pointer(trayUTF16(label))))
 	}
 	t.mu.Lock()
-	state := t.state
+	state, counts := t.state, []string{t.local, t.remote}
 	t.mu.Unlock()
 	appendItem(1, 0, "OpenPlayX Connector · "+desktopStatusLabel(state))
+	for _, line := range counts {
+		if line != "" {
+			appendItem(1, 0, line)
+		}
+	}
 	appendItem(1, 0, "v"+version)
 	appendItem(0x800, 0, "")
 	appendItem(0, 1, desktopText("Open management page", "打开管理页面"))
@@ -151,7 +169,9 @@ func (t *windowsTray) menu() {
 	case 3:
 		t.showError(exec.Command("explorer.exe", t.store.dir).Start())
 	case 4:
-		t.stop()
+		if t.confirmQuit() {
+			t.stop()
+		}
 	}
 }
 func (t *windowsTray) windowProc(window uintptr, message uint32, wparam, lparam uintptr) uintptr {

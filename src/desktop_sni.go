@@ -56,6 +56,7 @@ type sniTray struct {
 	props    *prop.Properties
 	mu       sync.Mutex
 	state    string
+	counts   [2]string // available locally, verified remotely; see desktopCounts
 	startup  bool
 	revision uint32
 	quit     chan struct{}
@@ -78,6 +79,9 @@ func newSNI(store *Store, conn *dbus.Conn) *sniTray {
 		case 6:
 			return exec.Command("xdg-open", store.dir).Start()
 		case 8:
+			if !desktopLinuxConfirm(desktopQuitQuestion()) {
+				return nil
+			}
 			if err := stopDesktop(store); err != nil {
 				return err
 			}
@@ -169,7 +173,7 @@ func (t *sniTray) changed() {
 }
 func (t *sniTray) properties(id int32) map[string]dbus.Variant {
 	t.mu.Lock()
-	state, on := t.state, t.startup
+	state, on, counts := t.state, t.startup, t.counts
 	t.mu.Unlock()
 	v := func(label string, enabled bool) map[string]dbus.Variant {
 		return map[string]dbus.Variant{"label": dbus.MakeVariant(label), "enabled": dbus.MakeVariant(enabled), "visible": dbus.MakeVariant(true)}
@@ -196,6 +200,10 @@ func (t *sniTray) properties(id int32) map[string]dbus.Variant {
 		return p
 	case 6:
 		return v(desktopText("Show logs", "查看日志"), true)
+	case 9, 10:
+		p := v(counts[id-9], false)
+		p["visible"] = dbus.MakeVariant(counts[id-9] != "")
+		return p
 	case 8:
 		return v(desktopText("Quit Connector", "退出 Connector"), true)
 	}
@@ -214,14 +222,14 @@ func (t *sniTray) layout(id, depth int32, names []string) sniLayout {
 	}
 	result := sniLayout{id, p, []dbus.Variant{}}
 	if id == 0 && depth != 0 {
-		for child := int32(1); child <= 8; child++ {
+		for _, child := range []int32{1, 9, 10, 2, 3, 4, 5, 6, 7, 8} {
 			result.Children = append(result.Children, dbus.MakeVariant(t.layout(child, 0, names)))
 		}
 	}
 	return result
 }
 func (t *sniTray) GetLayout(parent, depth int32, names []string) (uint32, sniLayout, *dbus.Error) {
-	if parent < 0 || parent > 8 {
+	if parent < 0 || parent > 10 {
 		return 0, sniLayout{}, dbus.MakeFailedError(errors.New("unknown menu item"))
 	}
 	t.mu.Lock()
@@ -231,11 +239,11 @@ func (t *sniTray) GetLayout(parent, depth int32, names []string) (uint32, sniLay
 }
 func (t *sniTray) GetGroupProperties(ids []int32, names []string) ([]sniProperties, *dbus.Error) {
 	if len(ids) == 0 {
-		ids = []int32{0, 1, 2, 3, 4, 5, 6, 7, 8}
+		ids = []int32{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}
 	}
 	result := []sniProperties{}
 	for _, id := range ids {
-		if id >= 0 && id <= 8 {
+		if id >= 0 && id <= 10 {
 			result = append(result, sniProperties{id, t.layout(id, 0, names).Properties})
 		}
 	}
@@ -316,6 +324,20 @@ func desktopLinuxNotice(message string) {
 		}
 	}
 }
+
+// desktopLinuxConfirm asks with the dialog tool of the desktop. Without one
+// there is no way to ask, and the user did choose Quit.
+func desktopLinuxConfirm(question string) bool {
+	for _, dialog := range []struct {
+		name string
+		args []string
+	}{{"zenity", []string{"--question", "--title=OpenPlayX Connector", "--text=" + question}}, {"kdialog", []string{"--warningcontinuecancel", question, "--title", "OpenPlayX Connector"}}} {
+		if path, err := exec.LookPath(dialog.name); err == nil {
+			return exec.Command(path, dialog.args...).Run() == nil
+		}
+	}
+	return true
+}
 func runSNITray(store *Store) error {
 	conn, err := dbus.ConnectSessionBus()
 	if err != nil {
@@ -362,9 +384,10 @@ func runSNITray(store *Store) error {
 			if err != nil {
 				value = "unavailable"
 			}
+			local, remote := desktopCounts(state)
 			t.mu.Lock()
-			changed := t.state != value
-			t.state = value
+			changed := t.state != value || t.counts != [2]string{local, remote}
+			t.state, t.counts = value, [2]string{local, remote}
 			t.mu.Unlock()
 			if changed {
 				t.changed()

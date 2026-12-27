@@ -1,0 +1,118 @@
+{
+  "settings": {
+    "title": "Settings",
+    "hint": "Manage the Space, local security and how the Connector runs.",
+    "advancedHint": "You usually do not need to change anything here.",
+    "tab": {
+      "general": "General",
+      "advanced": "Advanced"
+    },
+    "space": {
+      "title": "Space and device",
+      "linked": "Linked",
+      "notLinked": "Not linked",
+      "kept": "Not linked",
+      "keptTitle": "Settings of {count} service(s) are saved on this device",
+      "keptHint": "Nothing is shared at the moment. After linking a Space, you choose which services to share.",
+      "notLinkedHint": "Link a Space to share local services with its devices, if you choose to.",
+      "device": "Device name",
+      "id": "Current Space",
+      "connectorId": "Device ID",
+      "node": "Current relay node",
+      "nodeWaiting": "Choosing…",
+      "hint": "Choose what to share in the details of each service.",
+      "cloud": "View the cloud service list",
+      "unbind": "Unlink",
+      "unbindTitle": "Unlink from the Space?",
+      "unbindShared": "{count} shared service(s) will stop working remotely at once and be removed from the Space.",
+      "unbindNone": "No services are shared. This device will leave the Space.",
+      "unbindKeep": "The service settings stay on this device. The services and their files are not affected.",
+      "unbindAgain": "Sharing does not come back by itself after linking again. You choose again what to share.",
+      "unbound": "Unlinked. Your service settings were kept.",
+      "linkedNow": "Space linked.",
+      "chooseShare": "Space linked. Now choose which services to share."
+    },
+    "key": {
+      "title": "Password sync",
+      "on": "Allowed",
+      "off": "Not allowed",
+      "onHint": "Passwords of shared services are encrypted before syncing. Only devices in the Space can read them.",
+      "offHint": "Service passwords are not synced, so the app asks for them. Once allowed, they are encrypted and synced to the devices in the Space.",
+      "request": "Allow password sync",
+      "done": "Password sync is allowed."
+    },
+    "security": {
+      "title": "Local security",
+      "hint": "The manager password protects this page and stays on this device.",
+      "set": "Password set",
+      "notSet": "No password",
+      "signOut": "Sign out"
+    },
+    "password": {
+      "change": "Change password",
+      "set": "Set password",
+      "current": "Current password",
+      "next": "New password",
+      "first": "Manager password",
+      "again": "Repeat the password",
+      "rule": "At least 8 characters.",
+      "short": "The password needs at least 8 characters",
+      "differ": "The passwords do not match",
+      "needCurrent": "Enter the current password",
+      "save": "Save password",
+      "saved": "Password changed. Other browsers have to sign in again.",
+      "others": "Other browsers that are signed in will be signed out.",
+      "signIn": "The password was saved. Sign in with the new password."
+    },
+    "run": {
+      "title": "Running and startup",
+      "startup": "Start with the system",
+      "startupHint": "The Connector runs in the background after you sign in to this computer.",
+      "version": "Version",
+      "setup": "Setup guide",
+      "setupHint": "Link, add and share services step by step.",
+      "openSetup": "Open guide",
+      "advancedHint": "Relay nodes, platform environment and local address.",
+      "openAdvanced": "Open advanced settings"
+    },
+    "nodes": {
+      "title": "Relay nodes",
+      "hint": "The node with the lowest latency is chosen automatically. If it fails, the Connector switches and the app follows, so there is nothing to choose.",
+      "none": "No nodes are available at the moment.",
+      "afterLink": "Shown after linking a Space.",
+      "latency": "{ms} ms",
+      "unreachable": "Unreachable",
+      "current": "In use",
+      "pending": "In use · syncing",
+      "standby": "Standby"
+    },
+    "environment": {
+      "title": "Platform environment",
+      "label": "Environment",
+      "hint": "Each environment keeps its own link and services. Use Production for everyday use.",
+      "production": "Production",
+      "test": "Developer test environment",
+      "switch": "Switch environment",
+      "address": "Platform address:",
+      "confirmTitle": "Switch to {name}?",
+      "stops": "The current remote connection stops. {count} shared service(s) cannot be reached remotely until you switch back.",
+      "stopsNone": "The current remote connection stops.",
+      "keeps": "The link and services of {name} are kept and return when you switch back.",
+      "first": "The first time you use an environment, only the local service settings are copied. You link a Space and choose what to share again.",
+      "done": "Switched to {name}.",
+      "testHint": "Choose the test server in the app and restart the app before you confirm the link."
+    },
+    "local": {
+      "title": "This device",
+      "address": "Manager address",
+      "connection": "Encrypted connection",
+      "forwarding": "Service forwarding",
+      "sync": "Last sync",
+      "running": "Running",
+      "stopped": "Not running",
+      "failed": "Failed",
+      "never": "Not synced yet",
+      "hint": "The manager can only be opened from this device or your home network."
+    }
+  }
+}

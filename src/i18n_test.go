@@ -24,16 +24,19 @@ func flattenKeys(prefix string, node any, out map[string]string) {
 
 func readUI(t *testing.T, locale string) map[string]string {
 	t.Helper()
-	data, err := os.ReadFile("i18n/" + locale + "/ui.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var tree any
-	if err := json.Unmarshal(data, &tree); err != nil {
-		t.Fatal(err)
-	}
 	keys := map[string]string{}
-	flattenKeys("", tree, keys)
+	files, _ := filepath.Glob("i18n/" + locale + "/ui*.json")
+	for _, name := range files {
+		data, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var tree any
+		if err := json.Unmarshal(data, &tree); err != nil {
+			t.Fatal(name, err)
+		}
+		flattenKeys("", tree, keys)
+	}
 	return keys
 }
 
@@ -71,6 +74,8 @@ func TestUIDictionariesMatch(t *testing.T) {
 func TestWebPagesUseKnownKeys(t *testing.T) {
 	en := readUI(t, "en")
 	files, _ := filepath.Glob("web/*.js")
+	modules, _ := filepath.Glob("web/manager/*.js")
+	files = append(files, modules...)
 	html, _ := filepath.Glob("web/*.html")
 	uses := regexp.MustCompile(`\bt\('([\w.]+)'|data-i18n="([\w.]+)"|:([\w]+\.[\w.]+)`)
 	for _, name := range append(files, html...) {
@@ -90,12 +95,20 @@ func TestWebPagesUseKnownKeys(t *testing.T) {
 		for _, match := range uses.FindAllStringSubmatch(text, -1) {
 			key := match[1] + match[2]
 			if key == "" {
-				if !strings.Contains(match[0], "data-i18n") && !regexp.MustCompile(`data-i18n-attr="[^"]*` + regexp.QuoteMeta(match[3])).MatchString(text) {
+				if !strings.Contains(match[0], "data-i18n") && !regexp.MustCompile(`data-i18n-attr="[^"]*`+regexp.QuoteMeta(match[3])).MatchString(text) {
 					continue
 				}
 				key = match[3]
 			}
-			if _, ok := en[key]; !ok {
+			known := false
+			if strings.HasSuffix(key, ".") { // t('state.' + value)
+				for candidate := range en {
+					known = known || strings.HasPrefix(candidate, key)
+				}
+			} else {
+				_, known = en[key]
+			}
+			if !known {
 				t.Errorf("%s uses unknown key %s", name, key)
 			}
 		}

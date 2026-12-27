@@ -32,6 +32,18 @@ func desktopStartupEnabled() (bool, error) {
 	}
 	return err == nil, err
 }
+
+// desktopExecutable is replaced in tests, which do not run from an app bundle.
+var desktopExecutable = os.Executable
+
+// On macOS only the installed app can start at login, not a bare binary.
+func desktopStartupSupported() bool {
+	executable, err := desktopExecutable()
+	if err == nil {
+		_, err = desktopStartupContent(executable)
+	}
+	return err == nil
+}
 func desktopExecQuote(value string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, "`", "\\`", `%`, `%%`).Replace(value) + `"`
 }
@@ -47,7 +59,7 @@ func setDesktopStartup(enabled bool) error {
 		}
 		return err
 	}
-	executable, err := os.Executable()
+	executable, err := desktopExecutable()
 	if err != nil {
 		return err
 	}

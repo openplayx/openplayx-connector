@@ -84,10 +84,14 @@ func unboundPlatformTargets(targets []platformTarget) []platformTarget {
 		target.ServiceID, target.Synced, target.Generation, target.Registration = "", false, 0, nil
 		// Sealed for the previous Space and service; resealed after rebinding.
 		target.SealedSecret, target.SecretTag = nil, ""
+		// A new Space needs a new decision about what it may use.
+		local := false
+		target.Shared, target.Remote = &local, nil
 		result = append(result, target)
 	}
 	for i := range result {
 		result[i].WatchTargetID = ids[result[i].WatchTargetID]
+		result[i].DownloadTargetID = ids[result[i].DownloadTargetID]
 	}
 	return result
 }
@@ -95,6 +99,7 @@ func unboundPlatformTargets(targets []platformTarget) []platformTarget {
 // Caller holds p.mu and has stopped the current transport.
 func (p *connectorPlatform) resetPlatformRuntime() {
 	p.profile = nil
+	p.gateway.routed(nil) // closes every way in to the services
 	p.baseHash, p.planHash, p.fault = "", "", ""
 	p.health = nil
 	p.lastSync, p.lastProbe, p.reportedAt = time.Time{}, time.Time{}, time.Time{}

@@ -11,6 +11,8 @@ final class ConnectorMenu: NSObject, NSApplicationDelegate {
     let chinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
     var statusItem: NSStatusItem!
     var statusLine: NSMenuItem!
+    var localLine: NSMenuItem!
+    var remoteLine: NSMenuItem!
     var startup: NSMenuItem!
     var quitItem: NSMenuItem!
     var timer: Timer?
@@ -63,6 +65,8 @@ final class ConnectorMenu: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.addItem(withTitle: "OpenPlayX Connector", action: nil, keyEquivalent: "")
         statusLine = menu.addItem(withTitle: text("Starting…", "正在启动…"), action: nil, keyEquivalent: "")
+        localLine = menu.addItem(withTitle: "", action: nil, keyEquivalent: ""); localLine.isHidden = true
+        remoteLine = menu.addItem(withTitle: "", action: nil, keyEquivalent: ""); remoteLine.isHidden = true
         menu.addItem(withTitle: "v" + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""), action: nil, keyEquivalent: "")
         menu.addItem(.separator())
         let open = menu.addItem(withTitle: text("Open management page", "打开管理页面"), action: #selector(openPage), keyEquivalent: ""); open.target = self
@@ -87,6 +91,7 @@ final class ConnectorMenu: NSObject, NSApplicationDelegate {
             self.polling = false
             if code != 0 {
                 self.statusLine.title = self.text("Service unavailable", "服务不可用")
+                self.showCounts(nil)
                 if !FileManager.default.fileExists(atPath: self.directory.appendingPathComponent("desktop.json").path) { NSApp.terminate(nil) }
                 return
             }
@@ -94,7 +99,16 @@ final class ConnectorMenu: NSObject, NSApplicationDelegate {
             let state = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
             let titles = ["ready": self.text("Transport ready", "传输服务已就绪"), "unbound": self.text("Account not linked", "尚未绑定账号"), "enrolling": self.text("Linking account…", "正在绑定账号…"), "connecting": self.text("Connecting…", "正在连接…"), "error": self.text("Connection needs attention", "连接异常，请检查")]
             self.statusLine.title = titles[state?["state"] as? String ?? ""] ?? self.text("Service unavailable", "服务不可用")
+            self.showCounts(state)
             self.statusItem.button?.toolTip = "OpenPlayX Connector · " + self.statusLine.title
+        }
+    }
+    // Working here and used from outside are two separate numbers.
+    func showCounts(_ state: [String: Any]?) {
+        for (line, title, count, total) in [(localLine!, text("Available locally: ", "本地可用："), "localAvailable", "localTotal"), (remoteLine!, text("Verified remotely: ", "远程已验证："), "remoteVerified", "sharedTotal")] {
+            let all = state?[total] as? Int ?? 0
+            line.isHidden = all == 0
+            line.title = "\(title)\(state?[count] as? Int ?? 0)/\(all)"
         }
     }
     func refreshStartup() {
@@ -113,12 +127,19 @@ final class ConnectorMenu: NSObject, NSApplicationDelegate {
     }
     @objc func showLogs() { NSWorkspace.shared.activateFileViewerSelecting([directory.appendingPathComponent("desktop.log")]) }
     @objc func quit() {
-        guard !stopping else { return }; stopping = true; quitItem.isEnabled = false
+        guard !stopping, confirmQuit() else { return }; stopping = true; quitItem.isEnabled = false
         statusLine.title = text("Stopping…", "正在停止…")
         action("stop") { code, output in
             if code == 0 { NSApp.terminate(nil) }
             else { self.stopping = false; self.quitItem.isEnabled = true; self.showError(output) }
         }
+    }
+    func confirmQuit() -> Bool {
+        let alert = NSAlert(); alert.messageText = text("Quit Connector?", "退出 Connector？")
+        alert.informativeText = text("Shared services cannot be reached remotely until it runs again.", "重新启动之前，已共享的服务无法从外部访问。")
+        alert.alertStyle = .warning; alert.addButton(withTitle: text("Quit", "退出")); alert.addButton(withTitle: text("Cancel", "取消"))
+        NSApp.activate(ignoringOtherApps: true)
+        return alert.runModal() == .alertFirstButtonReturn
     }
     func applicationWillTerminate(_ notification: Notification) { timer?.invalidate(); if lockFD >= 0 { Darwin.close(lockFD) } }
     func showError(_ message: String) {

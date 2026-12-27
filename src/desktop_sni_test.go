@@ -14,7 +14,7 @@ func TestDesktopSNIMenuLayoutAndActions(t *testing.T) {
 		t.Fatalf("incompatible DBusMenu signature %s", sig)
 	}
 	_, layout, err := tray.GetLayout(0, -1, nil)
-	if err != nil || len(layout.Children) != 8 {
+	if err != nil || len(layout.Children) != 10 {
 		t.Fatalf("bad menu: %v", err)
 	}
 	if tray.properties(1)["enabled"].Value() != false {
@@ -80,7 +80,7 @@ func TestDesktopSNILiveDBusProtocol(t *testing.T) {
 			t.Fatalf("missing introspection property %s", property)
 		}
 	}
-	if revision != 1 || len(layout.Children) != 8 {
+	if revision != 1 || len(layout.Children) != 10 {
 		t.Fatalf("bad remote layout: %+v", layout)
 	}
 	var value dbus.Variant

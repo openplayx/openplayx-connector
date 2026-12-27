@@ -1,0 +1,103 @@
+{
+  "summary": {
+    "title": "Connection overview",
+    "hint": "See how your home services are doing, at home and away.",
+    "stat": {
+      "configured": "Services",
+      "shared": "{n} shared",
+      "off": "{n} disabled",
+      "local": "Available locally",
+      "none": "No enabled services",
+      "failed": "{n} failed the check",
+      "unchecked": "{n} not checked",
+      "allLocal": "All checks passed",
+      "remote": "Verified remotely",
+      "noneShared": "No shared services",
+      "allRemote": "All have been used from the App",
+      "waiting": "{n} waiting for the App"
+    },
+    "tag": {
+      "error": "Connection problem",
+      "warning": "Needs attention",
+      "success": "Verified",
+      "next": "Next step"
+    },
+    "next": {
+      "rejected": {
+        "title": "The Space no longer accepts this Connector",
+        "body": "Unlink it in Settings, then link it again. Your services are kept.",
+        "action": "Open settings"
+      },
+      "fault": {
+        "title": "The remote connection needs attention",
+        "body": "{reason}. The Connector keeps trying, and your settings are kept.",
+        "action": "Open diagnosis"
+      },
+      "down": {
+        "title": "{name} is not available",
+        "body": "{reason}. Fix it and check again. Your settings are kept.",
+        "action": "Start diagnosis"
+      },
+      "account": {
+        "title": "Sign-in to {name} failed",
+        "body": "{reason}. Update it and check again. Your settings are kept.",
+        "action": "Start diagnosis"
+      },
+      "start": {
+        "title": "Get started",
+        "body": "The guide helps you add your first service and link your Space.",
+        "action": "Start setup"
+      },
+      "add": {
+        "title": "Add your first service",
+        "body": "Add a media library, files or a search service from your home. You decide later whether to share it.",
+        "action": "Add service"
+      },
+      "disabled": {
+        "title": "All services are disabled",
+        "body": "Enable a service to check and use it.",
+        "action": "Manage services"
+      },
+      "bind": {
+        "title": "Link your Space",
+        "body": "Your services only work at home for now. Once linked, choose which ones to use remotely in the App.",
+        "action": "Link a Space"
+      },
+      "share": {
+        "title": "Choose what to share",
+        "body": "Nothing is shared yet. Share {name} to use it remotely in the App.",
+        "action": "Share service"
+      },
+      "syncing": {
+        "title": "Syncing {name}",
+        "body": "The service is being synced with your Space. This usually takes a moment.",
+        "action": "Open diagnosis"
+      },
+      "verify": {
+        "title": "{name} still needs to be verified",
+        "body": "Open it once in the App over mobile data. Shared does not yet mean it works remotely.",
+        "action": "Verify remote access"
+      },
+      "done": {
+        "title": "All shared services have been used from the App",
+        "body": "If one stops working later, run a diagnosis at any time."
+      }
+    },
+    "table": "Service status",
+    "tableHint": "Local connection, sharing and remote access are shown separately.",
+    "manage": "Manage services",
+    "discover": "Scan network",
+    "empty": "No services yet.",
+    "column": {
+      "service": "Service",
+      "local": "Local connection",
+      "share": "Sharing",
+      "remote": "Verified from the App",
+      "action": "Action"
+    },
+    "diagnose": "Diagnose",
+    "diagnoseName": "Diagnose {name}",
+    "synced": "Last sync with the Space: {time}",
+    "neverSynced": "Not synced with the Space yet"
+  }
+}

@@ -40,6 +40,14 @@ func fingerprintTCP(ctx context.Context, host string, port int, hint scanResult)
 			return r
 		}
 	}
+	web := func() bool {
+		return rawHTTP(ctx, address) && identifyWeb(ctx, "http://"+address, &r, hint)
+	}
+	// Ports of web services: ask at once instead of waiting for a banner.
+	usuallyWeb := webPorts[port]
+	if usuallyWeb && web() {
+		return r
+	}
 	if banner := readBanner(ctx, address, probeTimeout); banner != "" {
 		line := cleanLine(banner)
 		switch {
@@ -67,7 +75,7 @@ func fingerprintTCP(ctx context.Context, host string, port int, hint scanResult)
 		r.Detail = "TLS 服务 · " + tls.VersionName(state.Version)
 		return r
 	}
-	if rawHTTP(ctx, address) && identifyWeb(ctx, "http://"+address, &r, hint) {
+	if !usuallyWeb && web() {
 		return r
 	}
 	if port != 445 && port != 139 && probeSMB(ctx, address, &r) {
@@ -210,7 +218,8 @@ const mcpInitialize = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"
 // identifyMCP sends an MCP initialize request to the conventional endpoint
 // paths. A JSON-RPC initialize result confirms the server (its serverInfo
 // name is returned); a 401 with a Bearer challenge on such a path is
-// reported as an unconfirmed MCP server that needs a token.
+// reported as an unconfirmed MCP server that needs a token, named after the
+// challenge's realm.
 func identifyMCP(ctx context.Context, base string) (path string, confirmed bool, name string) {
 	for _, candidate := range mcpProbePaths {
 		req, err := http.NewRequestWithContext(ctx, "POST", base+candidate, strings.NewReader(mcpInitialize))
@@ -244,7 +253,7 @@ func identifyMCP(ctx context.Context, base string) (path string, confirmed bool,
 				return candidate, true, cleanLine(reply.Result.ServerInfo.Name)
 			}
 		case resp.StatusCode == 401 && strings.HasPrefix(strings.ToLower(resp.Header.Get("WWW-Authenticate")), "bearer"):
-			return candidate, false, ""
+			return candidate, false, authRealm(resp)
 		}
 	}
 	return "", false, ""
@@ -288,6 +297,11 @@ func identifyWeb(ctx context.Context, base string, r *scanResult, hint scanResul
 	}
 	defer func() { r.Detail = strings.Join(append([]string{strings.ToUpper(scheme)}, details...), " · ") }()
 
+	if software, basePath := identifyIndexer(ctx, base, root, body); software != "" {
+		r.Software, r.Path = software, basePath
+		r.Name = map[string]string{"jackett": "Jackett", "prowlarr": "Prowlarr"}[software]
+		return true
+	}
 	if resp, raw := scanRequest(ctx, "GET", base+"/System/Info/Public"); resp != nil && resp.StatusCode == 200 {
 		var info struct{ ServerName, Version, Id, ProductName string }
 		if json.Unmarshal(raw, &info) == nil && info.Id != "" && info.Version != "" {
@@ -313,6 +327,7 @@ func identifyWeb(ctx context.Context, base string, r *scanResult, hint scanResul
 		if name != "" {
 			r.Name = name
 		}
+		r.Software = mcpSoftware(ctx, base, name)
 		details = append(details, "MCP "+path)
 		return true
 	}

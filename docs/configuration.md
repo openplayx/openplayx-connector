@@ -171,7 +171,8 @@ Default pages: Relay `http://127.0.0.1:9081`, Connector `http://<home LAN IP>:90
 (listening on 0.0.0.0). For the first login, read the bootstrap-token from the
 private directory in a local terminal; it expires after 15 minutes. Run
 `sudo openplayx-connector renew-bootstrap` to issue a new one. After setup, set an
-admin password of at least 16 characters.
+admin password of at least 16 characters (8 in platform mode, where the manager
+is meant for the home network only).
 
 Open the Relay page locally or through an SSH port forward; the Connector page is
 opened directly by IP inside the home network by default. If you forward to a

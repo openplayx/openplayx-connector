@@ -174,6 +174,7 @@ func openDesktopRecord(store *Store) error {
 
 func (m *ManagerServer) prepareDesktop() error {
 	m.desktop = &desktopLaunch{token: tokenURLSafe(32), ownerToken: tokenURLSafe(32), expires: time.Now().Add(time.Minute)}
+	desktopStore.Store(m.store)
 	return m.writeDesktopRecord(m.desktop.token)
 }
 func (m *ManagerServer) writeDesktopRecord(token string) error {

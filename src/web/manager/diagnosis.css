@@ -1,0 +1,43 @@
+/* Diagnosis and overview pages. */
+.diag-target > section{display:flex;align-items:flex-end;gap:16px 24px;flex-wrap:wrap}
+.diag-target .field{flex:1 1 280px;max-width:420px;min-width:0}
+.diag-target select{text-overflow:ellipsis}
+.diag-space{flex:1 1 120px;margin:0;padding-bottom:10px}
+.btn[aria-disabled=true]{opacity:.5;cursor:default}
+.diag-columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px}
+.diag-columns .card > header,.diag-columns .card > section{min-width:0}
+.diag-steps,.diag-fixes{margin:0;padding:0;list-style:none}
+.diag-steps > li + li{border-top:1px solid var(--border)}
+.diag-side > section{align-items:flex-start;font-size:14px;line-height:1.7}
+.diag-side p{margin:0}
+.diag-side p.opx-small{line-height:1.7}
+.diag-fixes{list-style:decimal;padding-left:20px;width:100%}
+.diag-fixes > li{padding:6px 0;overflow-wrap:anywhere}
+.diag-fixes .btn{display:flex;width:fit-content;margin-top:6px}
+.diag-scope{margin:0;width:100%}
+.diag-scope > div{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+.diag-scope dt{color:var(--muted-foreground);flex:none}
+.diag-scope dd{margin:0;text-align:right;min-width:0;overflow-wrap:anywhere}
+.diag-log > section{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+.diag-log h2{font-size:14px;font-weight:600;margin:0}
+.diag-log p{font-size:12px;color:var(--muted-foreground);margin:4px 0 0}
+.mgr-dialog.diag-dialog{width:min(640px,calc(100vw - 32px))}
+.diag-report{max-height:min(320px,45vh)}
+.mgr-dialog .diag-copied{min-height:24px;margin:8px 0;font-size:13px;color:var(--foreground)}
+.sum-callout[data-tone=success]{border-left:4px solid var(--success)}
+.sum-callout[data-tone=""]{border-left:4px solid var(--primary)}
+.sum-name{font-weight:600;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.sum-name:hover{text-decoration:underline}
+.sum-go{text-align:right}
+.sum-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 0;text-align:center;color:var(--muted-foreground);font-size:14px}
+.sum-empty p{margin:0}
+.sum-empty .opx-actions{justify-content:center}
+@media(max-width:900px){.diag-space{order:1;flex-basis:100%;padding:0}.diag-columns{grid-template-columns:minmax(0,1fr)}}
+/* Three counts always share one row, so that the next step stays in view. */
+.sum-stats .mgr-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:640px){.sum-stats .mgr-stats{gap:8px}.sum-stats .mgr-stat{padding:12px 10px}.sum-stats .mgr-stat strong{font-size:22px}}
+/* Beside the sidebar a tablet has less room than the window width says. */
+.sum-table{container-type:inline-size}
+.mgr-table td.sum-go{white-space:nowrap;padding-right:0}
+@container(max-width:580px){.mgr-table thead{display:none}.mgr-table,.mgr-table tbody,.mgr-table tr,.mgr-table td{display:block}.mgr-table tr{padding:10px 0;border-bottom:1px solid var(--border)}.mgr-table tr:last-child{border-bottom:0}.mgr-table td{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border:0}.mgr-table td[data-label]::before{content:attr(data-label);color:var(--muted-foreground);font-size:12px}.mgr-table td:first-child{display:block}.mgr-table td.sum-go{text-align:left;justify-content:flex-start}}
+@media(max-width:640px){.diag-target .btn,.sum-callout > .btn{width:100%}.diag-space{order:0}}

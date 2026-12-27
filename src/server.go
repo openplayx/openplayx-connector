@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-//go:embed web/connector-logo.svg web/connector-icon.svg web/desktop.html web/desktop.js web/desktop.css web/index.html web/app.js web/style.css web/platform.html web/platform.js web/ui/vendor/basecoat/basecoat.cdn.min.css web/ui/opx-theme.css web/ui/opx-theme.js web/ui/opx-i18n.js
+//go:embed web/connector-logo.svg web/connector-icon.svg web/desktop.html web/desktop.js web/desktop.css web/index.html web/app.js web/style.css web/platform.html web/ui/vendor/basecoat/basecoat.cdn.min.css web/ui/opx-theme.css web/ui/opx-theme.js web/ui/opx-i18n.js web/manager
 var webAssets embed.FS
 
 var staticFiles = map[string][2]string{
@@ -28,7 +28,6 @@ var staticFiles = map[string][2]string{
 	"/desktop.js":         {"web/desktop.js", "text/javascript; charset=utf-8"},
 	"/desktop.css":        {"web/desktop.css", "text/css; charset=utf-8"},
 	"/":                   {"web/index.html", "text/html; charset=utf-8"},
-	"/platform.js":        {"web/platform.js", "text/javascript; charset=utf-8"},
 	"/app.js":             {"web/app.js", "text/javascript; charset=utf-8"},
 	"/style.css":          {"web/style.css", "text/css; charset=utf-8"},
 	// Shared OpenPlayX UI kit (Basecoat + theme), synced from openplayx/web ui/.
@@ -391,6 +390,16 @@ func (m *ManagerServer) handle(w http.ResponseWriter, r *http.Request, write boo
 	case !write && path == "/api/session":
 		m.reply(w, 200, obj{"csrfToken": current.csrf, "role": role, "needsPassword": m.needsPassword()}, nil)
 	case write && path == "/api/password":
+		if m.platform != nil && !m.needsPassword() {
+			// An open session alone must not be enough to take over the manager.
+			if _, _, err = m.admin.authenticate(data["currentPassword"], remoteHost(r.RemoteAddr)); err != nil {
+				var limited *ConfigError
+				if errors.As(err, &limited) && limited.Status == 429 {
+					return err
+				}
+				return cfgErr("wrongPassword", "当前密码不正确。", 403)
+			}
+		}
 		if err = m.admin.setPassword(data["password"]); err != nil {
 			return err
 		}
