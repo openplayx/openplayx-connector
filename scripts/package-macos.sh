@@ -9,6 +9,7 @@ mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 version="${VERSION:-$(cat "$root/VERSION")}"
 short="${OPX_SOURCE_SHA:-$(git -C "$root" rev-parse HEAD)}"
+commit="$short"
 short="${short:0:10}"
 work="$(mktemp -d)"
 source "$root/scripts/macos-signing.sh"
@@ -16,7 +17,7 @@ trap 'connector_signing_cleanup; rm -rf "$work"' EXIT
 connector_signing_init "$work"
 for arch in amd64 arm64; do
   (cd "$root/src" && CGO_ENABLED=0 GOOS=darwin GOARCH="$arch" go build -tags http2legacy -trimpath \
-    -ldflags "-s -w -X main.version=$version" -o "$work/$arch" .)
+    -ldflags "-s -w -X main.version=$version -X main.commit=$commit" -o "$work/$arch" .)
 done
 app="$work/OpenPlayX Connector.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"

@@ -249,6 +249,8 @@ damaged file, and a new revision above the issued counter is created.
   secrets; component errors have known secret values removed before logging.
 - Only three embedded static web resources are served. There is no private key
   download and no arbitrary file API.
+- `GET /api/version` returns the running version and source commit; it needs no
+  sign-in.
 - `GET /api/config`, `/api/status`, `/api/export`; `POST /api/validate`,
   `/api/test`, `/api/save`, `/api/apply`, `/api/restore`; explicit recovery
   from damaged files uses `/api/recovery` and `/api/recover`. All

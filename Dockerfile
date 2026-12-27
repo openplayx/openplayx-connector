@@ -7,9 +7,9 @@ COPY src/go.mod src/go.sum ./
 COPY src/third_party ./third_party
 RUN go mod download
 COPY src ./
-ARG VERSION=dev TARGETOS TARGETARCH TARGETVARIANT
+ARG VERSION=dev COMMIT=unknown TARGETOS TARGETARCH TARGETVARIANT
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH GOARM=${TARGETVARIANT#v} \
-    go build -tags http2legacy -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/openplayx-connector .
+    go build -tags http2legacy -trimpath -ldflags "-s -w -X main.version=${VERSION} -X main.commit=${COMMIT}" -o /out/openplayx-connector .
 
 # Only COPY below: no foreign-architecture command runs, so no emulator is needed.
 FROM alpine:3.22

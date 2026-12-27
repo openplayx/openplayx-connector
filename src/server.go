@@ -343,6 +343,11 @@ func (m *ManagerServer) handle(w http.ResponseWriter, r *http.Request, write boo
 		m.send(w, 200, content, asset[1], nil)
 		return nil
 	}
+	if path == "/api/version" && !write {
+		// Public: identifies the running build without signing in.
+		m.reply(w, 200, obj{"name": binaryName(), "version": version, "commit": commit}, nil)
+		return nil
+	}
 	data := obj{}
 	if write {
 		var err error

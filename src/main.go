@@ -25,6 +25,9 @@ import (
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
 
+// commit is the source commit, set with -ldflags "-X main.commit=...".
+var commit = "unknown"
+
 const (
 	singBoxVersion = "1.12.12"
 	frpVersion     = "0.65.0"
@@ -143,7 +146,7 @@ func main() {
 	case "uninstall":
 		err = cmdUninstall(args)
 	case "version", "--version", "-version":
-		fmt.Printf("%s %s\nsing-box %s\nfrp %s\n", binaryName(), version, singBoxVersion, frpVersion)
+		fmt.Printf("%s %s\nsing-box %s\nfrp %s\ncommit %s\n", binaryName(), version, singBoxVersion, frpVersion, commit)
 	case "help", "-h", "--help":
 		usage()
 	default:

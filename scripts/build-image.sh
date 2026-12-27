@@ -9,6 +9,7 @@ version="${VERSION:-$(cat "$root/VERSION")}"
 image="${IMAGE:-ghcr.io/openplayx/openplayx-connector}"
 platforms=linux/amd64,linux/arm64,linux/arm/v7,linux/arm/v6,linux/386,linux/riscv64
 arguments=(--build-arg "VERSION=$version"
+  --build-arg "COMMIT=$(git -C "$root" rev-parse HEAD)"
   --label "org.opencontainers.image.version=$version"
   --label "org.opencontainers.image.source=https://github.com/openplayx/openplayx-connector"
   --label "org.opencontainers.image.licenses=GPL-3.0-or-later"

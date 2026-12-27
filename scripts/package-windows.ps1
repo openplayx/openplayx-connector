@@ -30,7 +30,7 @@ try {
   $stage = Join-Path $work $architecture
   New-Item -ItemType Directory $stage | Out-Null
   $env:GOOS='windows'; $env:GOARCH=$architecture; $env:CGO_ENABLED='0'
-  & go build -tags http2legacy -trimpath -ldflags "-s -w -X main.version=$version" -o (Join-Path $stage 'openplayx-connector.exe') .
+  & go build -tags http2legacy -trimpath -ldflags "-s -w -X main.version=$version -X main.commit=$sha" -o (Join-Path $stage 'openplayx-connector.exe') .
   if ($LASTEXITCODE -ne 0) { throw 'Core build failed' }
   & go build -tags http2legacy -trimpath -ldflags '-s -w -H=windowsgui' -o (Join-Path $stage 'OpenPlayX Connector.exe') ./cmd/desktop-launcher
   if ($LASTEXITCODE -ne 0) { throw 'Desktop launcher build failed' }

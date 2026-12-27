@@ -137,6 +137,7 @@ CLI `apply` 对已安装的 systemd 服务执行同样的流程：写入 `last-g
 - 修改接口要求登录会话、独立 CSRF token、JSON 请求、明确 Content-Length 和精确 Origin/Host 匹配；不开放 CORS。静态登录页允许正常跨页面导航，不暴露任何配置。
 - 登录有尝试频率限制；请求体、TLS 资产数量与并发连接（32）有上限。日志不记录请求 URL、表单或机密；组件错误写入日志前会去除已知机密值。
 - 只提供三个内嵌的 Web 静态资源，没有私钥下载或任意文件 API。
+- `GET /api/version` 返回当前运行的版本号和代码提交号，无需登录。
 - `GET /api/config`、`/api/status`、`/api/export`；`POST /api/validate`、`/api/test`、`/api/save`、`/api/apply`、`/api/restore`；显式损坏恢复使用 `/api/recovery` 与 `/api/recover`。所有配置/状态接口均需认证。
 - 管理监听变化需要本机重启服务；管理器没有停止/重启自身或系统其他服务的 Web API。
 
