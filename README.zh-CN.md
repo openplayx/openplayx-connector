@@ -33,12 +33,31 @@ Linux 架构：amd64、arm64、armv7、armv6、armv5、386、riscv64、loong64�
 新装的 Connector 会打开首次设置：设置本机管理密码（至少 8 个字符），用 OpenPlayX App 绑定 Space，发现或添加家里的服务，检测连接，选择要共享的服务，最后在 App 里实际打开一次。设置密码之后的每一步都可以稍后再做。
 
 - **概览**：现在需要处理什么，以及每个服务的三项独立状态：本地可用、已共享到 Space、App 已实际访问。
-- **服务**：发现、添加、检测、共享、停用或删除服务，并可限制 App 能调用 MCP 服务的哪些工具。
+- **服务**：安装、发现、添加、检测、共享、停用或删除服务，并可限制 App 能调用 MCP 服务的哪些工具。
 - **协同关系**：搜索服务对应哪个下载服务，下载完成的文件在哪个播放目录。只有在播放目录里找到同一个文件且大小一致，才算映射已验证。搜索到下载的关联目前只保存在本机。
 - **诊断**：分五步检查一个服务（本地服务、登录、Relay、Space、App 访问），并给出修复建议。可复制的报告不含名称、地址和凭据。
 - **设置**：Space、管理密码、随系统启动、服务环境。
 
 本地检测通过不等于外网可用。只有这个服务的数据真的经 Relay 传到 App，才会显示远程已验证。
+
+### 由 Connector 安装的服务
+
+**服务 → 发现** 可以一次确认就装好家里的服务：Jellyfin、qBittorrent、Prowlarr、yt-dlp，也可以把前三个作为“家庭媒体中心”一起安装。不需要填写地址、端口或密码，只需确认媒体文件夹。服务作为 Connector 的子进程直接在这台设备上运行，不需要 Docker。
+
+- 安装包来自各软件的官方发布。版本、大小和 SHA-256 固定在 [`src/native_packages.json`](src/native_packages.json) 中，不一致就拒绝安装。用 `scripts/update-native-packages.py` 更新。
+- 端口和密码自动生成，保存在私有状态目录中。服务默认只能在本机打开，需要逐个允许后，家庭网络中的其他设备才能访问。
+- 安装不等于共享。Prowlarr 还需要你自己添加资源站，请只使用你有权使用的来源。
+- 更新前会备份设置，新版本无法启动时自动恢复。卸载不会删除媒体和下载文件；设置默认保留，除非你选择一并删除。
+- 已经在别处运行的服务从 **外部服务** 连接，Connector 不会更新、停止或删除它们。
+
+| 主机 | 可以安装 |
+|---|---|
+| Linux amd64、arm64（glibc）、容器镜像 | 全部四个 |
+| Alpine（musl）、其他 Linux 架构 | 取决于各软件的官方发布，页面会说明缺少什么 |
+| macOS、Windows | Jellyfin、Prowlarr、yt-dlp（qBittorrent 没有对应的服务端版本） |
+| FreeBSD | 不支持安装，可以连接已有服务 |
+
+媒体文件夹默认是用户目录下的 `OpenPlayX/Media`（macOS、Windows）、`/srv/openplayx/media`（Linux 系统服务）或 `/media`（容器），可用 `OPENPLAYX_CONNECTOR_MEDIA_DIR` 修改默认值。systemd 单元只允许写入 `/srv`、`/mnt` 和 `/media`；其他位置需要在 drop-in 中添加 `ReadWritePaths=`。
 
 ### 共享需要单独确认
 
@@ -199,7 +218,7 @@ sudo openplayx-connector uninstall        # 删除 systemd 服务，保留配置
 
 ## 上游与许可证
 
-sing-box 以 GPL-3.0-or-later 授权（另有命名限制），本程序静态链接 sing-box，因此本仓库源码及分发的二进制整体按 **GPL-3.0-or-later** 提供，许可证全文见 [COPYING](COPYING)。frp 为 Apache-2.0；用于浏览文件服务的 go-smb2 和 pkg/sftp 为 BSD-2-Clause。分发二进制时须同时提供对应源码。上游源码：[sing-box v1.12.12](https://github.com/SagerNet/sing-box/tree/v1.12.12)、[frp v0.65.0](https://github.com/fatedier/frp/tree/v0.65.0)。
+sing-box 以 GPL-3.0-or-later 授权（另有命名限制），本程序静态链接 sing-box，因此本仓库源码及分发的二进制整体按 **GPL-3.0-or-later** 提供，许可证全文见 [COPYING](COPYING)。frp 为 Apache-2.0；用于浏览文件服务的 go-smb2 和 pkg/sftp 为 BSD-2-Clause。Jellyfin、FFmpeg、qBittorrent、Prowlarr、yt-dlp、Deno 和 QuickJS 不包含在本程序内，只在你选择安装时从各自的官方发布下载，适用它们各自的许可证。分发二进制时须同时提供对应源码。上游源码：[sing-box v1.12.12](https://github.com/SagerNet/sing-box/tree/v1.12.12)、[frp v0.65.0](https://github.com/fatedier/frp/tree/v0.65.0)。
 
 平台模式的服务新增、名称/类型/本地目标编辑、启停和删除都在本机管理页完成。配置仅存在私有 platform.json，由 Connector 用机器身份同步云端元数据；本地 IP、端口不会上传，服务密码只以 Space 密钥加密后上传。注册请求先冻结并持久化正文，响应丢失后可幂等重试；删除标记在断网后保留，先停止本地映射，再重试清理云端。Connector 未绑定时也可新增、编辑和删除服务，选择共享的服务会在绑定后注册。云端用户中心不能修改服务。
 

@@ -59,6 +59,17 @@ func applyEnvironment(management obj) (obj, error) {
 	return result, nil
 }
 
+// containerMedia is the optional volume for the files of installed services.
+const containerMedia = "/media"
+
+// handMedia gives a freshly created, empty media volume to the service
+// account. A folder that already has content or another owner is left alone.
+func handMedia(folder string, uid, gid int) {
+	if entries, err := os.ReadDir(folder); err == nil && len(entries) == 0 && isMount(folder) && ownerOf(folder) == 0 {
+		_ = os.Lchown(folder, uid, gid)
+	}
+}
+
 // cmdContainer is the image entry point: it hands the mounted state directory
 // to an unprivileged account, drops root for good, then serves.
 func cmdContainer(args []string) error {
@@ -85,6 +96,7 @@ func cmdContainer(args []string) error {
 		if err = os.Chmod(*directory, 0o700); err != nil {
 			return err
 		}
+		handMedia(containerMedia, uid, gid)
 		if err = dropPrivileges(uid, gid); err != nil {
 			return err
 		}

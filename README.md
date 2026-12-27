@@ -44,12 +44,31 @@ Linux builds: amd64, arm64, armv7, armv6, armv5, 386, riscv64, loong64, mips, mi
 On a new Connector the manager opens a guided setup: set the local admin password (at least 8 characters), link a Space with the OpenPlayX app, find or add a home service, check it, choose what to share, and open it once in the app. Every step after the password can be done later.
 
 - **Overview**: what needs attention, and three separate facts per service: works locally, shared with the Space, really opened from the app.
-- **Services**: discover, add, check, share, disable or delete a service, and limit which tools of an MCP server the app may call.
+- **Services**: install, discover, add, check, share, disable or delete a service, and limit which tools of an MCP server the app may call.
 - **Relations**: which download service belongs to a search service, and which watch folder holds finished downloads. The mapping counts as verified only after a finished file was found there with the same size. The link from search to download is stored on this Connector only.
 - **Diagnosis**: checks one service in five steps (service, sign-in, relay, Space, app) and suggests what to fix. The report you can copy contains no names, addresses or credentials.
 - **Settings**: Space, password, start with the system, server environment.
 
 A local check never counts as remote access. A service is shown as verified remotely only after data of that service went through the Relay to an app.
+
+### Installed services
+
+**Services → Discover** installs home services with one confirmation: Jellyfin, qBittorrent, Prowlarr and yt-dlp, or the first three together as a home media center. There are no addresses, ports or passwords to fill in; the only choice is the media folder. The services run directly on this device as child processes of the Connector, without Docker.
+
+- Packages come from the official releases. Version, size and SHA-256 are pinned in [`src/native_packages.json`](src/native_packages.json); anything else is refused. `scripts/update-native-packages.py` updates the pins.
+- Ports and credentials are generated and kept in the private state directory. The services can be opened on this device only until you allow the home network, one by one.
+- Installing shares nothing. Prowlarr still needs indexers, which you add yourself: use only sources you are entitled to use.
+- An update keeps a copy of the settings and goes back when the new version does not start. Uninstalling never deletes media or downloads, and keeps the settings unless you choose to delete them.
+- Services that already run elsewhere are connected under **External**. The Connector never updates, stops or removes those.
+
+| Host | Can be installed |
+|---|---|
+| Linux amd64, arm64 (glibc), container image | All four |
+| Alpine (musl), other Linux architectures | What the publishers offer; the page shows what is missing |
+| macOS, Windows | Jellyfin, Prowlarr, yt-dlp (qBittorrent has no server build there) |
+| FreeBSD | None; connect existing services |
+
+The media folder defaults to `OpenPlayX/Media` in the home folder (macOS, Windows), `/srv/openplayx/media` (Linux service) or `/media` (container). `OPENPLAYX_CONNECTOR_MEDIA_DIR` sets another default. The systemd unit may write to `/srv`, `/mnt` and `/media` only; for other places add `ReadWritePaths=` in a drop-in.
 
 ### Sharing is a separate decision
 
@@ -262,7 +281,7 @@ sing-box is licensed under GPL-3.0-or-later (with additional naming
 restrictions). This program links sing-box statically, so the source in this
 repository and the distributed binaries are provided as a whole under
 **GPL-3.0-or-later**; the full text is in [COPYING](COPYING). frp is
-Apache-2.0; go-smb2 and pkg/sftp, used to browse file services, are BSD-2-Clause. When distributing binaries, provide the corresponding source.
+Apache-2.0; go-smb2 and pkg/sftp, used to browse file services, are BSD-2-Clause. Jellyfin, FFmpeg, qBittorrent, Prowlarr, yt-dlp, Deno and QuickJS are not part of this program: they are downloaded from their official releases when you choose to install them, under their own licenses. When distributing binaries, provide the corresponding source.
 Upstream sources: [sing-box v1.12.12](https://github.com/SagerNet/sing-box/tree/v1.12.12),
 [frp v0.65.0](https://github.com/fatedier/frp/tree/v0.65.0).
 

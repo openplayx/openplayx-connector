@@ -31,6 +31,7 @@
       "searchMissing": "No search service is linked to this download service yet",
       "mapping": "Download and watch folder",
       "mappingMissing": "Set where the download folder is in a watch service, so that the App can find finished files",
+      "mappingLibrary": "The download folder is inside the {name} media folder, so they are linked automatically",
       "mappingUnchecked": "{place} · not verified with a finished file yet",
       "mappingPassed": "{place} · {file} has the same path and size · {when}",
       "share": "Shared with the Space",

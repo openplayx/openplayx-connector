@@ -117,6 +117,26 @@
     "invalid_service": "Check the name, IP address and port",
     "invalid_source_descriptor": "Check the protocol, path and certificate settings",
     "invalid_service_categories": "Choose the purpose again",
-    "service_update_failed": "The running connection could not be updated. Try again later"
+    "service_update_failed": "The running connection could not be updated. Try again later",
+    "platform_unsupported": "There is no package for this device",
+    "library_missing": "This device lacks a required system component",
+    "download_failed": "The download failed",
+    "checksum_mismatch": "The downloaded file failed verification",
+    "package_invalid": "The package cannot be unpacked",
+    "disk_full": "Not enough disk space",
+    "folder_not_writable": "This folder cannot be written",
+    "folder_invalid": "Enter a valid absolute folder path",
+    "folder_missing": "The folder is missing",
+    "port_unavailable": "No port is available",
+    "start_failed": "The program could not be started",
+    "process_exited": "The program ended unexpectedly",
+    "health_timeout": "The service did not become ready in time",
+    "setup_failed": "The first-time setup did not complete",
+    "service_busy": "The service is busy. Try again in a moment",
+    "already_installed": "This service is already installed",
+    "installation_not_found": "The installation has ended. Refresh the page",
+    "up_to_date": "Already up to date",
+    "update_rolled_back": "The new version did not start, so the previous version and settings were restored",
+    "managed_service": "Connector manages this service. Change or uninstall it on its page"
   }
 }

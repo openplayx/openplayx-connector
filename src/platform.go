@@ -77,6 +77,9 @@ type platformTarget struct {
 	Mapping *mappingReport `json:"mapping,omitempty"`
 	// Remote is the last time a Space device really read from this service.
 	Remote *remoteAccess `json:"remote,omitempty"`
+	// Managed names the installed service behind this entry (native_routes.go).
+	// Its address and account follow that service.
+	Managed string `json:"managed,omitempty"`
 }
 
 func (t platformTarget) shared() bool { return t.Shared == nil || *t.Shared }
@@ -130,6 +133,9 @@ type connectorPlatform struct {
 	recheck chan struct{}
 	gateway *serviceGateway
 	checks  *checkBoard
+	native  *nativeManager
+	// Asks run to compare the installed services with the list.
+	managed chan struct{}
 	// Why the last pairing code stopped working: "", "expired" or "rejected".
 	pairingEnd string
 }
@@ -149,6 +155,11 @@ func newConnectorPlatform(s *Store, r *Runtime) (*connectorPlatform, error) {
 	p := &connectorPlatform{environment: environment, state: state, store: s, runtime: r, origin: origin, client: &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, probe: probeTCP, recheck: make(chan struct{}, 1)}
 	p.gateway = newServiceGateway(p.remoteAccessed)
 	p.checks = newCheckBoard()
+	if p.native, err = newNativeManager(s); err != nil {
+		return nil, err
+	}
+	p.managed = make(chan struct{}, 1)
+	p.native.changed = p.managedChanged
 	p.pickupEnrollment()
 	return p, nil
 }
@@ -552,6 +563,7 @@ func (p *connectorPlatform) view() obj {
 		nodes, _ = p.profile["nodes"].([]any)
 	}
 	result := obj{"environment": p.environment, "apiOrigin": p.origin, "bound": p.state.MachineToken != "", "connectorId": p.state.ConnectorID, "nodeId": p.state.NodeID, "nodes": nodes, "services": p.targetViews(), "spaceKey": p.state.SpaceKey != nil, "error": p.fault, "components": p.runtime.Components(), "version": version, "lastSync": p.lastSync, "nodeHealth": p.nodeLatencies(), "reportedNodeId": p.reportedNode, "reportError": p.reportFault}
+	result["managed"] = p.native.view()
 	result["connectorName"], result["spaceId"] = p.state.ConnectorName, p.state.SpaceID
 	p.pairingView(result)
 	if p.state.KeyProof != "" && time.Now().Before(p.state.KeyExpiresAt) {
@@ -828,6 +840,10 @@ func platformPlan(profile, node obj, targets []platformTarget) (*Plan, string, s
 func (p *connectorPlatform) run(ctx context.Context) {
 	go p.watchCategories(ctx)
 	go p.watchChecks(ctx)
+	go p.watchManaged(ctx)
+	nativeDone := make(chan struct{})
+	go func() { defer close(nativeDone); p.native.run(ctx) }()
+	defer func() { <-nativeDone }()
 	for {
 		err := p.sync(ctx)
 		p.mu.Lock()
@@ -869,6 +885,11 @@ func (m *ManagerServer) platformRequest(w http.ResponseWriter, r *http.Request, 
 	}
 	if routed {
 		return m.platformRoute(w, r, p, route, data)
+	}
+	if r.RequestURI == "/api/platform/services/update" || r.RequestURI == "/api/platform/services/remove" {
+		if target, ok := p.target(stringValue(data["id"])); ok && target.Managed != "" {
+			return platformError(errors.New("managed_service"))
+		}
 	}
 	var err error
 	switch {

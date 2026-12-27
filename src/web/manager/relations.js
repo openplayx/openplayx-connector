@@ -2,6 +2,7 @@
 // download -> watch folder (published to the App), with its verification.
 import {act, api, badge, button, card, codeText, field, go, h, icon, linkButton, notice, page, pageHead, service, services, setPlatform, stepRow, store, t, timeAgo, write} from './core.js';
 import {goWith, has as serves, isFiles, serviceBody} from './catalog.js';
+import {playsIn} from './managed.js';
 
 const has = (s, category) => s.type === 'mcp' && serves(s, category);
 const searches = () => services().filter(s => has(s, 'search'));
@@ -23,6 +24,9 @@ function bytes(value) {
   while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit++; }
   return new Intl.NumberFormat(opxI18n.locale(), {style: 'unit', unit: units[unit], unitDisplay: 'short', maximumFractionDigits: size < 10 && unit ? 2 : 1}).format(size);
 }
+// Files saved inside the folder of an installed media library need no mapping.
+const library = d => service(d.watchTargetId) ? null : playsIn(d);
+const watchOf = d => service(d.watchTargetId) || playsIn(d);
 const place = d => (service(d.watchTargetId)?.name || '') + ' / ' + d.watchPath;
 
 /* ---- Flow ---- */
@@ -34,7 +38,7 @@ function shareText(s) {
 const box = (role, list, empty) => h('div.rel-box', {data: list.length ? {} : {empty: ''}},
   list.length ? list.map(s => h('div.rel-service', h('a', {href: '#/services/' + encodeURIComponent(s.id)}, s.name), h('p', role + ' · ' + shareText(s)))) : h('div.rel-service', h('strong', empty), h('p', role)));
 function flow(d) {
-  const watch = service(d.watchTargetId);
+  const watch = watchOf(d);
   const arrow = () => h('span.rel-arrow', icon('arrow'));
   return h('div.rel-flow',
     box(t('relations.role.search'), searches().filter(s => s.downloadTargetId === d.id), t('relations.none.search')), arrow(),
@@ -50,20 +54,21 @@ function searchStep(d) {
 }
 function mappingStep(d) {
   const m = d.mapping, title = t('relations.step.mapping');
+  if (library(d)) return stepRow({title, detail: t('relations.step.mappingLibrary', {name: library(d).name}), state: 'passed', label: t('relations.label.linked')});
   if (!service(d.watchTargetId)) return stepRow({title, detail: t('relations.step.mappingMissing'), state: 'pending', label: t('relations.label.missing')});
   if (!m) return stepRow({title, detail: t('relations.step.mappingUnchecked', {place: place(d)}), state: 'pending', label: t('relations.label.unchecked')});
   if (m.state === 'passed') return stepRow({title, detail: t('relations.step.mappingPassed', {place: place(d), file: m.sample, when: timeAgo(m.at)}), state: 'passed'});
   return stepRow({title, detail: place(d) + ' · ' + reason(d, m), state: m.state, label: m.state === 'pending' ? t('relations.label.unchecked') : undefined});
 }
 function shareStep(d) {
-  const watch = service(d.watchTargetId), all = [d, watch].filter(Boolean);
+  const watch = watchOf(d), all = [d, watch].filter(Boolean);
   const local = all.filter(s => !s.shared || s.disabled);
   const ready = store.platform.bound && all.every(s => s.shared && !s.disabled && s.synced);
   const detail = local.length ? t('relations.step.shareMissing', {name: local.map(s => s.name).join(', ')}) : ready ? t('relations.step.sharePassed') : t('relations.step.shareWaiting');
   return stepRow({title: t('relations.step.share'), detail, state: ready ? 'passed' : 'pending', label: ready ? t('state.shared') : local.length ? t('state.notShared') : t(store.platform.bound ? 'state.syncing' : 'state.waitingBind')});
 }
 function remoteStep(d) {
-  const watch = service(d.watchTargetId), seen = watch?.remote;
+  const watch = watchOf(d), seen = watch?.remote;
   return stepRow({title: t('relations.step.remote'), detail: seen ? t('relations.step.remotePassed', {name: watch.name, when: timeAgo(seen.at)}) : t('relations.step.remoteWaiting'), state: seen ? 'passed' : 'pending'});
 }
 // Whose connection failed, and what is wrong.
@@ -78,14 +83,14 @@ page('#/relations', {nav: 'services', title: 'relations.title', render(ctx) {
   const chain = d => h('section.card', {'aria-label': d.name}, h('section.opx-stack', flow(d), h('div', searchStep(d), mappingStep(d), shareStep(d), remoteStep(d)), h('div.opx-actions.end',
     searches().length ? linkButton(t('relations.editSearch'), '#/relations/search/' + encodeURIComponent((searches().find(s => s.downloadTargetId === d.id) || searches().find(s => !s.downloadTargetId && s.id !== d.id) || searches()[0]).id) + '?download=' + encodeURIComponent(d.id)) : null,
     service(d.watchTargetId) ? linkButton(t('relations.editMapping'), '#/relations/mapping/' + encodeURIComponent(d.id)) : null,
-    service(d.watchTargetId) ? linkButton(t('relations.verify'), '#/relations/result/' + encodeURIComponent(d.id) + '?verify=1', {variant: ''}) : linkButton(t('relations.addMapping'), '#/relations/mapping/' + encodeURIComponent(d.id), {variant: ''}))));
+    service(d.watchTargetId) ? linkButton(t('relations.verify'), '#/relations/result/' + encodeURIComponent(d.id) + '?verify=1', {variant: ''}) : linkButton(t('relations.addMapping'), '#/relations/mapping/' + encodeURIComponent(d.id), {variant: library(d) ? 'outline' : ''}))));
   const add = (title, hint) => h('div.mgr-callout', h('div', h('h2', title), h('p', hint)), linkButton(t('relations.addService'), '#/services/add', {variant: ''}));
   return h('div.opx-stack.mgr-page', pageHead(t('relations.title'), t('relations.hint'), linkButton(t('relations.backServices'), '#/services')), ctx.live(() => {
     const open = searches().filter(s => !s.downloadTargetId && !has(s, 'download'));
     return [
       downloads().map(chain),
       !downloads().length && add(t('relations.empty.download'), t('relations.empty.downloadHint')),
-      !shares().length && downloads().length > 0 && add(t('relations.empty.watch'), t('relations.empty.watchHint')),
+      !shares().length && downloads().some(d => !watchOf(d)) && add(t('relations.empty.watch'), t('relations.empty.watchHint')),
       open.length > 0 && downloads().length > 0 && card(t('relations.open.title'), t('relations.open.hint'), h('div.opx-list', open.map(s => h('div.opx-row', h('div', h('strong', s.name), h('p', t('relations.role.search') + ' · ' + shareText(s))),
         linkButton(t('relations.open.link'), '#/relations/search/' + encodeURIComponent(s.id), {size: 'sm'})))))]
       .filter(Boolean);

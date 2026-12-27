@@ -139,5 +139,6 @@ func (p *connectorPlatform) switchEnvironment(environment string) error {
 		return err
 	}
 	p.state, p.environment, p.origin = next, environment, origin
+	p.managedChanged()
 	return nil
 }

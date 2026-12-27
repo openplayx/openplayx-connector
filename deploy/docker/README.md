@@ -16,6 +16,12 @@ pairing code and scan it in the App.
 `./data` holds the Space binding and credentials. Keep it private and back it
 up; removing the container does not touch it.
 
+`./media` holds the files of services the Connector installs (Services →
+Discover). Replace it with your media folder if you have one, and set `PUID` and
+`PGID` to an account that may write there. An empty folder that Docker has just
+created is handed to that account; any other folder is left as it is. The
+services themselves are kept in `./data`, so they survive a new container.
+
 | Variable | Meaning |
 |---|---|
 | `PUID`, `PGID` | Account that owns `/data` and runs the program (default 10001). Root is refused. |
@@ -33,11 +39,13 @@ publish the same port and name the address you open:
 ```sh
 docker run -d --name openplayx-connector --restart unless-stopped \
   -p 192.168.1.10:9080:9080 -e OPENPLAYX_CONNECTOR_ALLOWED_HOSTS=192.168.1.10 \
-  -v openplayx-connector:/data ghcr.io/openplayx/openplayx-connector:latest
+  -v openplayx-connector:/data -v openplayx-media:/media ghcr.io/openplayx/openplayx-connector:latest
 ```
 
 LAN scanning then only sees the container network; add services by address,
-and use the host's LAN IP instead of `127.0.0.1`.
+and use the host's LAN IP instead of `127.0.0.1`. To open the web page of an
+installed service, also publish its port, for example `-p 192.168.1.10:8096:8096`,
+and turn on home network access for it.
 
 Never forward the manager port on your router.
 

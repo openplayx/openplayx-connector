@@ -17,6 +17,9 @@ services:
       OPENPLAYX_CONNECTOR_PORT: ${OPENPLAYX_CONNECTOR_PORT:-9080}
     volumes:
       - ./data:/data
+      # Films and downloads of services installed by the Connector. Point it at
+      # your media folder; PUID must be allowed to write there.
+      - ./media:/media
     read_only: true
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]

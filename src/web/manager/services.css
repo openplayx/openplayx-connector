@@ -4,12 +4,6 @@
 .svc-name strong{font-size:14px;font-weight:600}
 .svc-name small{display:block;font-size:12px;color:var(--muted-foreground)}
 a.svc-name:hover strong{text-decoration:underline}
-.svc-counts dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0;padding:0 24px}
-.svc-counts dt{font-size:12px;color:var(--muted-foreground)}
-.svc-counts dd{margin:2px 0 0;font-size:26px;line-height:1.2;font-weight:650;font-variant-numeric:tabular-nums}
-.svc-relation{font-size:12px;color:var(--muted-foreground);text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px}
-.svc-relation[data-tone=warning]{color:var(--warning)}
-.svc-relation[data-tone=error]{color:var(--destructive)}
 .svc-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding-block:32px;text-align:center}
 .svc-empty :is(h1,h2){font-size:18px;font-weight:650;margin:0}
 .svc-empty p{max-width:460px;margin:0;font-size:14px;color:var(--muted-foreground)}
@@ -19,7 +13,6 @@ a.svc-name:hover strong{text-decoration:underline}
 .svc-purpose{gap:20px}
 .svc-purpose > .btn{margin-left:auto}
 .svc-between{justify-content:space-between}
-.svc-table td:nth-child(2){white-space:nowrap}
 .svc-heading{font-size:15px;font-weight:650;margin:0}
 .svc-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
 .svc-tile{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:inherit;text-decoration:none}
@@ -28,7 +21,7 @@ a.svc-name:hover strong{text-decoration:underline}
 .svc-tile small{font-size:12px;color:var(--muted-foreground)}
 .svc-tile > svg{color:var(--muted-foreground)}
 .svc-tile:hover{border-color:var(--primary)}
-:is(.svc-tile,.svc-name,.svc-relation,.svc-more summary):focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:var(--radius)}
+:is(.svc-tile,.svc-name,.svc-more summary):focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:var(--radius)}
 .svc-form{display:flex;flex-direction:column;gap:16px}
 .svc-columns{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px}
 .svc-fields{gap:18px}
@@ -82,7 +75,5 @@ label.svc-tool{cursor:pointer}
 .svc-tool > div{min-width:0;flex:1}
 .svc-tool strong{font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .svc-tool p{margin:4px 0 0;font-size:12px;line-height:1.6;color:var(--muted-foreground);white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
-/* Six columns need a wide page: below it every service is a small block. */
-@media(max-width:1080px){.svc-table thead{display:none}.svc-table,.svc-table tbody{display:block}.svc-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;padding:14px 0;border-bottom:1px solid var(--border)}.svc-table tr:first-child{padding-top:0}.svc-table tr:last-child{border-bottom:0;padding-bottom:0}.svc-table td{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px;padding:5px 0;border:0}.svc-table td:first-child{grid-column:1/-1}.svc-table td[data-label]::before{content:attr(data-label);flex:none;color:var(--muted-foreground);font-size:12px}.svc-table td:not(:first-child) > :last-child{margin-left:auto;text-align:right}}
 @media(max-width:800px){.svc-columns{grid-template-columns:minmax(0,1fr);gap:20px}}
-@media(max-width:640px){.svc-counts dl{grid-template-columns:repeat(2,minmax(0,1fr))}.svc-dl{grid-template-columns:minmax(0,1fr)}.svc-address,.svc-address[data-scheme=false]{grid-template-columns:minmax(0,1fr) 92px}.svc-address > :first-child:not([hidden]):nth-last-child(3){grid-column:1/-1}.svc-address[data-scheme=false] > :first-child{display:none}.svc-foot .btn,.svc-find > .btn{width:100%}.svc-table tr{grid-template-columns:minmax(0,1fr)}.svc-page .opx-row > :first-child{flex-basis:100%}}
+@media(max-width:640px){.svc-dl{grid-template-columns:minmax(0,1fr)}.svc-address,.svc-address[data-scheme=false]{grid-template-columns:minmax(0,1fr) 92px}.svc-address > :first-child:not([hidden]):nth-last-child(3){grid-column:1/-1}.svc-address[data-scheme=false] > :first-child{display:none}.svc-foot .btn,.svc-find > .btn{width:100%}.svc-page .opx-row > :first-child{flex-basis:100%}}

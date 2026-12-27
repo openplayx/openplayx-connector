@@ -140,7 +140,7 @@ func (p *connectorPlatform) targetViews() []obj {
 			"username": t.Username, "domain": t.Domain, "hasPassword": t.Password != "", "passwordSynced": t.SealedSecret != nil,
 			"shared": t.shared(), "software": t.Software, "tools": t.toolsView(), "hostKey": t.HostKey,
 			"downloadTargetId": t.DownloadTargetID, "mapping": t.Mapping, "remote": t.Remote, "check": p.checks.view(t.ID),
-			"categories": t.categories(), "customCategories": t.Categories, "watchTargetId": t.WatchTargetID, "watchPath": t.WatchPath}
+			"categories": t.categories(), "customCategories": t.Categories, "watchTargetId": t.WatchTargetID, "watchPath": t.WatchPath, "managed": t.Managed}
 		views = append(views, view)
 	}
 	return views

@@ -12,6 +12,7 @@
   <WebUI>http://[IP]:[PORT:9080]/</WebUI>
   <Icon>https://raw.githubusercontent.com/openplayx/openplayx-connector/main/deploy/desktop/linux-icon.png</Icon>
   <Config Name="Configuration" Target="/data" Default="/mnt/user/appdata/openplayx-connector" Mode="rw" Description="Space binding and credentials; keep private" Type="Path" Display="always" Required="true" Mask="false"/>
+  <Config Name="Media" Target="/media" Default="" Mode="rw" Description="Optional: media folder for services the Connector installs (Jellyfin, qBittorrent, ...)" Type="Path" Display="always" Required="false" Mask="false"/>
   <Config Name="Administrator password" Target="OPENPLAYX_CONNECTOR_ADMIN_PASSWORD" Default="" Description="First manager password, 16 characters or more. Used only while none is set." Type="Variable" Display="always" Required="true" Mask="true"/>
   <Config Name="PUID" Target="PUID" Default="99" Description="Account that owns the configuration" Type="Variable" Display="advanced" Required="false" Mask="false"/>
   <Config Name="PGID" Target="PGID" Default="100" Description="Group that owns the configuration" Type="Variable" Display="advanced" Required="false" Mask="false"/>

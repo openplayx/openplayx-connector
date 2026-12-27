@@ -1,6 +1,5 @@
 {
   "services": {
-    "hint": "See the local check, assistant access and sharing of each service.",
     "add": "Add service",
     "edit": "Edit settings",
     "back": "Back to service",
@@ -17,12 +16,7 @@
       "unknown": "Not known yet"
     },
     "column": {
-      "software": "Service",
-      "purpose": "Purpose",
-      "local": "Local check",
-      "ability": "Assistant access",
-      "relation": "Links",
-      "share": "Sharing"
+      "ability": "Assistant access"
     },
     "ability": {
       "none": "Not applicable",
@@ -75,12 +69,9 @@
     },
     "empty": {
       "title": "No services yet",
-      "hint": "Find Jellyfin, NAS and download tools at home, or enter an address yourself. New services stay on this device until you share them.",
-      "manual": "Add manually"
+      "hint": "Find Jellyfin, NAS and download tools at home, or enter an address yourself. New services stay on this device until you share them."
     },
     "discover": {
-      "title": "Find services on your network",
-      "hint": "Looks for common services on your home network and groups them by device.",
       "open": "Find services",
       "manual": "Add manually",
       "setUp": "Set up",

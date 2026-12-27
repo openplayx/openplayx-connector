@@ -26,7 +26,7 @@ function nextStep() {
   if (down) return step('down', 'warning', '#/diagnosis/' + down.id + '?start=1', {name: down.name, reason: codeText(failure(down))});
   const account = active.find(s => failure(s));
   if (account) return step('account', 'warning', '#/diagnosis/' + account.id + '?start=1', {name: account.name, reason: codeText(failure(account))});
-  if (!list.length) return state.bound ? step('add', '', '#/services/add') : step('start', '', '#/setup');
+  if (!list.length) return state.bound ? step('add', '', '#/services/install') : step('start', '', '#/setup');
   if (!active.length) return step('disabled', '', '#/services');
   // Without a Space nothing can be shared, so binding comes first.
   if (!state.bound) return step('bind', '', '#/settings');
@@ -62,7 +62,7 @@ function stats() {
 function table() {
   const list = services();
   const cell = (key, ...content) => h('td', {data: {label: t('summary.column.' + key)}}, content);
-  const body = !list.length ? h('div.sum-empty', h('p', t('summary.empty')), h('div.opx-actions', linkButton(t('summary.discover'), '#/services/discover'), linkButton(t('summary.next.add.action'), '#/services/add'))) :
+  const body = !list.length ? h('div.sum-empty', h('p', t('summary.empty')), h('div.opx-actions', linkButton(t('summary.discover'), '#/services/discover'), linkButton(t('summary.next.add.action'), '#/services/install'))) :
     h('table.mgr-table', h('thead', h('tr', ['service', 'local', 'share', 'remote'].map(key => h('th', {scope: 'col'}, t('summary.column.' + key))), h('th', h('span.sr-only', t('summary.column.action'))))),
       h('tbody', list.map(s => h('tr', h('td', h('a.sum-name', {href: '#/services/' + s.id}, s.name), h('p', address(s))), cell('local', localBadge(s)), cell('share', shareBadge(s)), cell('remote', remoteBadge(s)),
         h('td.sum-go', h('a.opx-link', {href: '#/diagnosis/' + s.id, 'aria-label': t('summary.diagnoseName', {name: s.name})}, t('summary.diagnose')))))));

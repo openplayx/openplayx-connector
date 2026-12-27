@@ -39,6 +39,7 @@
 .setup-info{padding:14px 16px;border-radius:var(--radius);background:var(--info-soft);color:var(--info);font-size:13px;line-height:1.6}
 .setup-info strong{font-size:14px;font-weight:600}
 .setup-info p{margin:2px 0 0}
+.setup-info > .opx-actions{margin-top:10px}
 .setup-ok{display:flex;gap:12px;padding:16px;border-radius:var(--radius);background:var(--success-soft);color:var(--success);font-size:14px}
 .setup-ok svg{margin-top:3px}
 .setup-ok strong{font-weight:600}

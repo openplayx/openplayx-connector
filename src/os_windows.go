@@ -10,6 +10,8 @@ import (
 
 func privateUmask()           {}
 func restoreOwnership(string) {}
+func ownerOf(string) int      { return -1 }
+func isMount(string) bool     { return false }
 
 // Windows does not support fsync on a directory handle opened by os.Open.
 // The temporary file itself is synced before replacement.
@@ -63,5 +65,13 @@ func desktopInstallMarker() (func(), error) {
 	return func() { _ = windows.CloseHandle(handle) }, nil
 }
 
-func freeSpace(string) (uint64, error) { return 0, errors.New("not supported on Windows") }
-func dropPrivileges(int, int) error    { return errors.New("not supported on Windows") }
+func freeSpace(directory string) (uint64, error) {
+	name, err := windows.UTF16PtrFromString(directory)
+	if err != nil {
+		return 0, err
+	}
+	var free uint64
+	err = windows.GetDiskFreeSpaceEx(name, &free, nil, nil)
+	return free, err
+}
+func dropPrivileges(int, int) error { return errors.New("not supported on Windows") }

@@ -14,7 +14,7 @@ const bound = () => !!store.platform?.bound;
 
 // Only a Connector nobody has set up yet opens the wizard by itself. One that
 // is linked or has services is in use, even when it has no password.
-const unused = () => !bound() && !services().length;
+const unused = () => !bound() && !services().length && !store.platform.managed?.job;
 export function wizardNeeded() {
   if (!store.platform) return false;
   return unused() && (store.needsPassword || !setupPostponed());
@@ -97,7 +97,9 @@ function discover(ctx) {
       go(s ? nextStep(s) : '#/setup/discover?manual=1');
     }}, discoveryList({cleanup: ctx.cleanup, onPick: pick => go(pickHref(pick))}));
   }
-  return frame(ctx, 'discover', {title: t('setup.discover.title'), hint: t(manual ? 'setup.discover.manualHint' : 'setup.discover.hint'), body: [saved, list],
+  const offer = store.platform.managed?.services.some(item => !item.installed && !item.problem) && h('div.setup-info', h('strong', t('setup.discover.install')), h('p', t('setup.discover.installHint')),
+    h('div.opx-actions', button(t('setup.discover.installAction'), () => { postponeSetup(); go('#/services/install'); }, {variant: '', size: 'sm'})));
+  return frame(ctx, 'discover', {title: t('setup.discover.title'), hint: t(manual ? 'setup.discover.manualHint' : 'setup.discover.hint'), body: [saved, offer, list],
     foot: [linkButton(t(manual ? 'setup.discover.scan' : 'setup.discover.manual'), '#/setup/discover' + (manual ? '' : '?manual=1')), linkButton(t('setup.discover.skip'), stepHref('done'), {variant: 'ghost'})]});
 }
 

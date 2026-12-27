@@ -70,7 +70,10 @@
       "scan": "自动查找",
       "skip": "稍后添加",
       "saved": "已添加的服务",
-      "continue": "继续设置"
+      "continue": "继续设置",
+      "install": "需要安装新的服务？",
+      "installHint": "Connector 可以安装媒体库、下载和搜索工具，不用填写地址和密码。",
+      "installAction": "选择要安装的服务"
     },
     "check": {
       "title": "配置并检测 {name}",

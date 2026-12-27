@@ -117,6 +117,26 @@
     "invalid_service": "请检查名称、局域网 IP 地址和端口",
     "invalid_source_descriptor": "请检查协议、路径和证书设置",
     "invalid_service_categories": "用途设置无效，请重新选择",
-    "service_update_failed": "未能更新正在运行的连接，请稍后再试"
+    "service_update_failed": "未能更新正在运行的连接，请稍后再试",
+    "platform_unsupported": "没有适合这台设备的安装包",
+    "library_missing": "这台设备缺少需要的系统组件",
+    "download_failed": "下载失败",
+    "checksum_mismatch": "下载的文件没有通过校验",
+    "package_invalid": "安装包无法解开",
+    "disk_full": "磁盘空间不足",
+    "folder_not_writable": "无法写入这个文件夹",
+    "folder_invalid": "请填写有效的完整文件夹路径",
+    "folder_missing": "找不到原来的文件夹",
+    "port_unavailable": "没有可用的端口",
+    "start_failed": "程序无法启动",
+    "process_exited": "程序启动后又退出了",
+    "health_timeout": "服务没有按时就绪",
+    "setup_failed": "服务的初始设置没有完成",
+    "service_busy": "服务正在处理其他操作，请稍后再试",
+    "already_installed": "这个服务已经安装",
+    "installation_not_found": "安装已经结束，请刷新页面",
+    "up_to_date": "已经是最新版本",
+    "update_rolled_back": "新版本没有正常启动，已恢复原来的版本和设置",
+    "managed_service": "这个服务由 Connector 管理，请在服务页面中设置或卸载"
   }
 }

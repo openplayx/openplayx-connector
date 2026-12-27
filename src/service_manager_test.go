@@ -175,3 +175,29 @@ func TestHomeAssistantVersionMatches(t *testing.T) {
 		t.Fatal("deploy/home-assistant version differs from VERSION")
 	}
 }
+
+// Installed services store media outside the private state directory.
+func TestSystemdUnitAllowsMediaFolders(t *testing.T) {
+	text := unitText("/opt/openplayx-connector", "/var/lib/openplayx-connector")
+	if !strings.Contains(text, "\nReadWritePaths=/var/lib/openplayx-connector -/srv -/mnt -/media\n") || strings.Contains(text, "%!") {
+		t.Fatalf("got:\n%s", text)
+	}
+	reference, err := os.ReadFile("../deploy/openplayx-connector.service")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(string(reference), text[strings.Index(text, "[Service]"):]) {
+		t.Error("deploy/openplayx-connector.service differs from the installed unit")
+	}
+}
+
+// A folder of the image itself must not be mistaken for a volume.
+func TestPlainFolderIsNotAMount(t *testing.T) {
+	folder := filepath.Join(t.TempDir(), "media")
+	if err := os.Mkdir(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if isMount(folder) || isMount(folder+"-missing") {
+		t.Fatal("reported as a mount")
+	}
+}

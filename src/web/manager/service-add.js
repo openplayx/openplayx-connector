@@ -1,12 +1,13 @@
 // Finding, adding and sharing services.
-import {act, api, button, card, field, go, h, icon, linkButton, notice, page, pageHead, refresh, service, store, t, write} from './core.js';
-import {bound, catalog, categoryName, failedStep, goWith, helpText, infoNote, serviceURL, softwareById, softwareMark, softwareName, softwareOf, warningNote} from './catalog.js';
+import {act, api, badge, button, card, field, go, h, icon, linkButton, notice, page, pageHead, refresh, service, store, t, write} from './core.js';
+import {bound, catalog, categoryName, failedStep, goWith, helpText, infoNote, isFiles, serviceURL, softwareById, softwareMark, softwareName, softwareOf, warningNote} from './catalog.js';
 import {discoveryList, pickHref} from './discovery-list.js';
 import {checkSteps, serviceForm, shareConsent} from './service-form.js';
 import {missing, toolPicker} from './service-tools.js';
+import {tabs} from './managed.js';
 
-page('#/services/discover', {nav: 'services', title: 'services.discover.title', render({cleanup}) {
-  return h('div.opx-stack.mgr-page', pageHead(t('services.discover.title'), t('services.discover.hint'), linkButton(t('services.backToList'), '#/services'), linkButton(t('services.discover.manual'), '#/services/add', {variant: ''})),
+page('#/services/discover', {nav: 'services', title: 'install.external.title', render({cleanup}) {
+  return h('div.opx-stack.mgr-page', pageHead(t('install.external.title'), t('install.external.hint'), linkButton(t('services.discover.manual'), '#/services/add')), tabs('external'),
     discoveryList({cleanup, onPick: pick => go(pickHref(pick))}));
 }});
 
@@ -37,16 +38,27 @@ page('#/services/add/:software', {nav: 'services', title: 'services.add', render
   if (!item) { queueMicrotask(() => go('#/services/add', true)); return h('p'); }
   const prefill = Object.fromEntries(query);
   const form = serviceForm({software: item.id, prefill, onSaved: ({service: saved, check}) => {
-    if (check?.state === 'passed') go('#/services/' + saved.id + '/share');
+    if (check?.state === 'passed') go('#/services/' + saved.id + '/connected');
     else goWith('#/services/' + saved.id, t('services.form.savedLocal'));
   }});
   return h('div.opx-stack.mgr-page', pageHead(t('services.form.title', {name: softwareName(item)}), categoryName(item.category) + ' · ' + t('services.form.hint'), linkButton(t('services.form.catalog'), '#/services/add')), form.node);
+}});
+
+page('#/services/:id/connected', {nav: 'services', title: 'install.connected.title', render({params}) {
+  const s = service(params.id);
+  if (!s) return missing();
+  return h('div.opx-stack.mgr-page', pageHead(t('install.connected.title'), t('install.connected.hint')),
+    card(s.name, t('install.external.label') + ' · ' + serviceURL(s), h('div', badge(t('install.connected.verified'), 'success')),
+      h('ul.ins-points', h('li', t('install.connected.passed')), isFiles(s.type) && h('li', t('install.connected.files')), h('li', t('install.connected.local'))),
+      h('div.opx-actions.ins-main', linkButton(t('install.connected.done'), '#/services/' + s.id, {variant: ''}), linkButton(t('install.done.access'), '#/services/' + s.id + '/share'))));
 }});
 
 page('#/services/:id/edit', {nav: 'services', title: 'services.edit', render({params}) {
   const s = service(params.id);
   if (!s) return missing();
   const back = '#/services/' + s.id;
+  // The address and account of an installed service are not the user's to fill in.
+  if (s.managed) { queueMicrotask(() => go(back, true)); return h('p'); }
   const form = serviceForm({service: s, onSaved: ({service: now}) => s.shared && !now.shared ? goWith(back + '/share', t('services.form.savedUnshared')) : goWith(back, t('services.form.saved'))});
   return h('div.opx-stack.mgr-page', pageHead(t('services.edit') + ' · ' + s.name, t(s.shared ? 'services.form.editSharedHint' : 'services.form.editHint'), linkButton(t('services.back'), back)), form.node);
 }});
@@ -71,11 +83,11 @@ page('#/services/:id/share', {nav: 'services', title: 'services.share.title', re
     const failed = failedStep(current.check);
     confirm.disabled = checking || !current.check || !!failed || current.disabled || picker && !picker.ready();
     state.replaceChildren(checking || !current.check ? h('div.svc-banner', {role: 'status'}, h('strong', t('services.share.checking')))
-      : failed ? h('div.svc-banner', {data: {tone: 'error'}, role: 'status'}, h('strong', t('services.share.checkFailed')), checkSteps(current.check), helpText(failed.code) && h('p', helpText(failed.code)), h('div.opx-actions', button(t('services.check.retry'), check, {variant: 'outline', size: 'sm'}), linkButton(t('services.edit'), back + '/edit', {size: 'sm'})))
+      : failed ? h('div.svc-banner', {data: {tone: 'error'}, role: 'status'}, h('strong', t('services.share.checkFailed')), checkSteps(current.check), helpText(failed.code) && h('p', helpText(failed.code)), h('div.opx-actions', button(t('services.check.retry'), check, {variant: 'outline', size: 'sm'}), !s.managed && linkButton(t('services.edit'), back + '/edit', {size: 'sm'})))
         : h('div.svc-banner', {data: {tone: 'success'}, role: 'status'}, h('strong', t('services.share.checkPassed')), h('p', t('services.share.checkPassedHint'))));
   }
   if (bound() && !s.check) check(); else paint();
-  const head = pageHead(t('services.share.title'), t('services.share.hint'), linkButton(t('services.edit'), back + '/edit'));
+  const head = pageHead(t('services.share.title'), t('services.share.hint'), !s.managed && linkButton(t('services.edit'), back + '/edit'));
   if (!bound()) return h('div.opx-stack.mgr-page', head, h('section.card', h('section.opx-stack', h('h2', t('services.share.needSpace')), h('p.opx-muted', t('services.share.needSpaceHint', {name: s.name})),
     h('div.opx-actions', linkButton(t('services.share.bind'), '#/setup', {variant: ''}), linkButton(t('services.share.localOnly'), back)))));
   return h('form.opx-stack.mgr-page', {onsubmit: act(async () => {

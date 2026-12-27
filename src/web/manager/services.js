@@ -1,9 +1,13 @@
 // The service centre and the page of one service.
+import './service-install.js';
+import './service-managed.js';
 import './service-add.js';
-import {act, address, api, badge, button, card, checkbox, confirmDialog, h, linkButton, localBadge, notice, page, pageHead, refresh, remoteBadge, service, services, setPlatform, shareBadge, store, t, timeAgo, write} from './core.js';
+import {act, address, api, badge, button, card, checkbox, confirmDialog, go, h, linkButton, localBadge, notice, page, pageHead, refresh, remoteBadge, service, services, setPlatform, shareBadge, store, t, timeAgo, write} from './core.js';
 import {application, bound, categoryName, categoryNames, failedStep, goWith, has, helpText, isFiles, serviceBody, serviceURL, softwareMark, softwareName, softwareOf} from './catalog.js';
 import {checkSteps} from './service-form.js';
 import {missing} from './service-tools.js';
+import {connectButton, follow, job, managedOf, phaseBadge, playsIn, tabs, working} from './managed.js';
+import {managedParts} from './service-managed.js';
 
 const redraw = () => setPlatform(store.platform);
 const names = list => list.map(s => s.name).join(', ');
@@ -32,7 +36,8 @@ function toolBadge(s) {
 // {text, tone} of the most useful relation of a service.
 function relation(s) {
   if (has(s, 'download') && s.type === 'mcp') {
-    const target = service(s.watchTargetId);
+    const target = service(s.watchTargetId), library = playsIn(s);
+    if (!target && library) return {text: t('services.relation.watch', {name: library.name})};
     if (!target) return {text: t('services.relation.needWatch'), tone: 'warning'};
     if (s.mapping?.state === 'passed') return {text: t('services.relation.watch', {name: target.name})};
     return {text: t(s.mapping?.state === 'failed' ? 'services.relation.watchFailed' : 'services.relation.watchPending', {name: target.name}), tone: s.mapping?.state === 'failed' ? 'error' : 'warning'};
@@ -42,18 +47,16 @@ function relation(s) {
     if (target) return {text: t('services.relation.download', {name: target.name})};
     if (s.type === 'mcp') return {text: t('services.relation.noDownload')};
   }
-  const sources = services().filter(other => other.watchTargetId === s.id);
+  const sources = services().filter(other => other.watchTargetId === s.id || playsIn(other) === s);
   if (sources.length) return {text: t('services.relation.stores', {name: names(sources)})};
   return {text: t('services.relation.alone'), plain: true};
-}
-function relationCell(s) {
-  const {text, tone, plain} = relation(s);
-  return plain ? h('span.opx-small', text) : h('a.svc-relation', {href: '#/relations', data: {tone: tone || ''}}, text);
 }
 
 /* ---- The next useful step, from the real state ---- */
 function nextStep(list) {
   const active = list.filter(s => !s.disabled), step = (key, s, href, tone) => ({title: t('services.next.' + key, {name: s?.name}), hint: t('services.next.' + key + 'Hint', {name: s?.name}), action: t('services.next.' + key + 'Action'), href, tone});
+  const broken = active.find(s => ['failed', 'degraded'].includes(managedOf(s)?.phase));
+  if (broken) return step('fix', broken, '#/services/' + broken.id, 'warning');
   const failed = active.find(s => failedStep(s.check));
   if (failed) {
     const auth = failedStep(failed.check).id === 'auth';
@@ -61,7 +64,7 @@ function nextStep(list) {
   }
   if (!bound()) return step('bind', null, '#/setup');
   const local = active.find(s => !s.shared && s.check?.state === 'passed');
-  const download = active.find(s => has(s, 'download') && s.type === 'mcp');
+  const download = active.find(s => has(s, 'download') && s.type === 'mcp' && !playsIn(s));
   if (download && !service(download.watchTargetId)) return active.some(s => isFiles(s.type)) ? step('watch', download, '#/relations') : step('addWatch', download, '#/services/add');
   if (download && download.mapping?.state !== 'passed') return step('mapping', download, '#/relations');
   if (local) return step('share', local, '#/services/' + local.id + '/share');
@@ -72,20 +75,28 @@ function nextStep(list) {
   return null;
 }
 
-page('#/services', {nav: 'services', title: 'nav.services', render({live}) {
-  return h('div.opx-stack.mgr-page', live(() => {
-    const list = services();
-    const head = pageHead(t('nav.services'), t('services.hint'), linkButton(t('services.discover.open'), '#/services/discover'), list.length > 0 && linkButton(t('services.relations'), '#/relations'), linkButton(t('services.add'), '#/services/add', {variant: ''}));
-    if (!list.length) return [head, h('section.card', h('section.svc-empty', h('h2', t('services.empty.title')), h('p', t('services.empty.hint')),
-      h('div.opx-actions', linkButton(t('services.discover.open'), '#/services/discover', {variant: ''}), linkButton(t('services.empty.manual'), '#/services/add'))))];
-    const next = nextStep(list);
-    const cell = (label, ...content) => h('td', {data: {label}}, content);
-    return [head,
-      h('section.card.svc-counts', h('dl', ['search', 'download', 'watch', 'other'].map(id => h('div', h('dt', categoryName(id)), h('dd', String(list.filter(s => has(s, id)).length)))))),
-      h('section.card', h('section', h('table.mgr-table.svc-table', h('thead', h('tr', ['software', 'purpose', 'local', 'ability', 'relation', 'share'].map(key => h('th', {scope: 'col'}, t('services.column.' + key))))),
-        h('tbody', list.map(s => h('tr', h('td', h('a.svc-name', {href: '#/services/' + s.id}, softwareMark(softwareOf(s)), h('span', h('strong', s.name), h('small', address(s))))),
-          cell(t('services.column.purpose'), h('span', categoryNames(s))), cell(t('services.column.local'), localBadge(s)), cell(t('services.column.ability'), toolBadge(s)), cell(t('services.column.relation'), relationCell(s)), cell(t('services.column.share'), shareBadge(s)))))))),
-      next && h('section.mgr-callout', {data: {tone: next.tone || ''}}, h('div.opx-grow', h('h2', next.title), h('p', next.hint)), linkButton(next.action, next.href, {variant: ''}))];
+// Installed services report their process, connected ones the last check.
+function stateBadge(s) {
+  const item = managedOf(s);
+  if (item) return phaseBadge(item);
+  return s.check?.state === 'passed' && !s.disabled ? badge(t('install.connected.short'), 'success') : localBadge(s);
+}
+function row(s) {
+  const attention = !s.disabled && (failedStep(s.check) || ['failed', 'degraded'].includes(managedOf(s)?.phase));
+  return h('div.opx-row.ins-row', h('a.svc-name', {href: '#/services/' + s.id}, softwareMark(softwareOf(s)), h('span', h('strong', s.name), h('small', t(s.managed ? 'install.managedBy' : 'install.external.label') + ' · ' + categoryNames(s)))),
+    h('div.opx-actions', stateBadge(s), shareBadge(s), linkButton(t(attention ? 'install.details' : 'install.manageIt'), '#/services/' + s.id, {size: 'sm'})));
+}
+page('#/services', {nav: 'services', title: 'nav.services', render({live, query, cleanup}) {
+  // Without any service the useful page is the one that installs them.
+  if (!services().length && !query.has('tab')) { queueMicrotask(() => go('#/services/install', true)); return h('p'); }
+  follow(cleanup, () => job()?.active || services().some(s => working(managedOf(s))));
+  return h('div.opx-stack.mgr-page', live(() => pageHead(t('nav.services'), t('install.installedHint'), services().length > 1 && linkButton(t('services.relations'), '#/relations'), services().some(s => !s.shared) && store.platform.bound && linkButton(t('install.done.access'), '#/services/access'))), tabs('installed'), live(() => {
+    const list = services(), next = nextStep(list);
+    const running = job()?.active && h('section.mgr-callout', h('div.opx-grow', h('h2', t('install.running')), h('p', t('install.leave'))), linkButton(t('install.progress'), '#/services/installing', {variant: ''}));
+    const actions = h('div.opx-actions.ins-main', linkButton(t('install.more'), '#/services/install', {variant: ''}), connectButton());
+    if (!list.length) return [running, h('section.card', h('section.svc-empty', h('h2', t('services.empty.title')), h('p', t('services.empty.hint')), actions))];
+    return [running, next && h('section.mgr-callout', {data: {tone: next.tone || ''}}, h('div.opx-grow', h('h2', next.title), h('p', next.hint)), linkButton(next.action, next.href, {variant: ''})),
+      card(t('install.list'), t('install.listHint'), h('div.opx-list', list.map(row)), actions)];
   }));
 }});
 
@@ -121,29 +132,32 @@ function details(s) {
     h('div.opx-actions', button(t(busy ? 'services.check.running' : 'services.check.again'), () => check(s.id), {variant: 'outline', disabled: busy || s.disabled}),
       s.shared && !s.disabled && bound() ? [linkButton(t('services.detail.prepareRemote'), '#/diagnosis/' + s.id, {variant: ''}), h('span.opx-small', t('services.detail.remoteHint'))] : linkButton(t('services.detail.diagnose'), '#/diagnosis/' + s.id)));
 }
-function assistant(s) {
+function assistant(s, ...actions) {
   const tools = s.type === 'mcp', https = tools && toolsOpen(s), {text, plain} = relation(s);
   return card(t('services.detail.assistant'), null,
     h('div.opx-row', h('div', h('strong', t('services.column.ability')), h('p', t(tools ? https ? 'services.detail.toolsHttpsHint' : s.tools ? 'services.detail.toolsHint' : 'services.detail.toolsOpenHint' : 'services.tools.accountHint'))), h('div.opx-actions', toolBadge(s), tools && linkButton(t(https ? 'services.detail.toolsView' : 'services.detail.toolsEdit'), '#/services/' + s.id + '/tools', {size: 'sm'}))),
-    h('div.opx-row.opx-divider', h('div', h('strong', t('services.relations')), h('p', text)), !plain && linkButton(t('services.detail.relationsOpen'), '#/relations', {size: 'sm'})));
+    h('div.opx-row.opx-divider', h('div', h('strong', t('services.relations')), h('p', text)), !plain && linkButton(t('services.detail.relationsOpen'), '#/relations', {size: 'sm'})),
+    actions.length > 0 && h('div.opx-actions', actions));
+}
+function shareButton(s) {
+  return s.shared ? button(t('services.detail.withdraw'), async () => {
+    if (!await confirmDialog({title: t('services.detail.withdrawTitle', {name: s.name}), body: t('services.detail.withdrawBody'), confirm: t('services.detail.withdraw')})) return;
+    await write('services/share', {id: s.id, shared: false});
+    notice(t('services.detail.withdrawn'), 'success');
+  }, {variant: 'outline'}) : linkButton(t('services.detail.share'), '#/services/' + s.id + '/share', {variant: s.disabled || s.managed ? 'outline' : ''});
 }
 function manage(s) {
   const update = (changes, text) => async () => { await write('services/update', serviceBody(service(s.id), changes)); notice(text, 'success'); };
   const toggle = s.disabled ? button(t('services.detail.enable'), update({disabled: false}, t('services.detail.enabled')), {variant: 'outline'}) : button(t('services.detail.disable'), async () => {
     if (await confirmDialog({title: t('services.detail.disableTitle', {name: s.name}), body: t('services.detail.disableBody'), confirm: t('services.detail.disable')})) await update({disabled: true}, t('services.detail.disabledDone'))();
   }, {variant: 'outline'});
-  const share = s.shared ? button(t('services.detail.withdraw'), async () => {
-    if (!await confirmDialog({title: t('services.detail.withdrawTitle', {name: s.name}), body: t('services.detail.withdrawBody'), confirm: t('services.detail.withdraw')})) return;
-    await write('services/share', {id: s.id, shared: false});
-    notice(t('services.detail.withdrawn'), 'success');
-  }, {variant: 'outline'}) : linkButton(t('services.detail.share'), '#/services/' + s.id + '/share', {variant: s.disabled ? 'outline' : ''});
   const remove = button(t('services.detail.remove'), async () => {
     const related = services().filter(other => other.watchTargetId === s.id || other.downloadTargetId === s.id);
     if (!await confirmDialog({title: t('services.detail.removeTitle', {name: s.name}), body: t('services.detail.removeBody', {name: s.name}), warning: related.length ? t('services.detail.removeRelated', {name: names(related)}) : s.shared ? t('services.detail.removeShared') : '', confirm: t('services.detail.remove'), danger: true})) return;
     await write('services/remove', {id: s.id});
     goWith('#/services', t('services.detail.removed', {name: s.name}));
   }, {variant: 'destructive'});
-  return h('section.card', h('section.opx-stack', h('div.opx-row', h('div', h('strong', t(s.disabled ? 'services.detail.isDisabled' : 'services.detail.isEnabled')), h('p', t(s.disabled ? 'services.detail.isDisabledHint' : 'services.detail.isEnabledHint'))), h('div.opx-actions', toggle, share)),
+  return h('section.card', h('section.opx-stack', h('div.opx-row', h('div', h('strong', t(s.disabled ? 'services.detail.isDisabled' : 'services.detail.isEnabled')), h('p', t(s.disabled ? 'services.detail.isDisabledHint' : 'services.detail.isEnabledHint'))), h('div.opx-actions', toggle, shareButton(s))),
     h('div.opx-row.opx-divider', h('div', h('p', t('services.detail.removeHint', {name: s.name}))), remove)));
 }
 function purpose(s) {
@@ -154,10 +168,16 @@ function purpose(s) {
   })}, boxes.map(box => box.node), button(t('services.detail.purposeSave'), null, {type: 'submit', variant: 'outline', size: 'sm'}))));
 }
 
-page('#/services/:id', {nav: 'services', title: 'nav.services', render({params, live}) {
+page('#/services/:id', {nav: 'services', title: 'nav.services', render({params, live, cleanup}) {
   const id = params.id, first = service(id);
   if (!first) return missing();
   const part = fn => live(() => { const s = service(id); return s && fn(s); });
+  if (first.managed) {
+    follow(cleanup, () => working(managedOf(service(id))));
+    const own = managedParts(id);
+    return h('div.opx-stack.mgr-page.svc-page', part(s => pageHead(s.name, t('install.manage.hint'), linkButton(t('services.backToList'), '#/services?tab=installed'))),
+      part(own.status), part(statusCards), part(own.configuration), own.advanced(live), part(s => assistant(s, shareButton(s))), part(own.remove));
+  }
   return h('div.opx-stack.mgr-page.svc-page', part(s => pageHead(s.name, softwareName(softwareOf(s)) + ' · ' + serviceURL(s), linkButton(t('services.backToList'), '#/services'), linkButton(t('services.edit'), '#/services/' + id + '/edit', {variant: ''}))),
     part(statusCards), part(details), part(assistant), purpose(first), part(manage));
 }});

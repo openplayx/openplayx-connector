@@ -11,8 +11,24 @@ ARG VERSION=dev COMMIT=unknown TARGETOS TARGETARCH TARGETVARIANT
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH GOARM=${TARGETVARIANT#v} \
     go build -tags http2legacy -trimpath -ldflags "-s -w -X main.version=${VERSION} -X main.commit=${COMMIT}" -o /out/openplayx-connector .
 
+# Jellyfin, which the Connector can install, draws text with fontconfig. The
+# packages of the target architecture are unpacked, not run.
+FROM --platform=$BUILDPLATFORM debian:trixie-slim AS libraries
+ARG TARGETARCH TARGETVARIANT
+RUN set -eu; \
+    case "$TARGETARCH$TARGETVARIANT" in \
+      386) arch=i386 ;; armv7) arch=armhf ;; arm64*) arch=arm64 ;; amd64*) arch=amd64 ;; *) arch= ;; \
+    esac; \
+    mkdir -p /out /tmp/packages; cd /tmp/packages; \
+    [ -n "$arch" ] || exit 0; \
+    dpkg --add-architecture "$arch"; apt-get update -qq; \
+    apt-get download "libfontconfig1:$arch" "libfreetype6:$arch" "libpng16-16t64:$arch" "libbrotli1:$arch" "libexpat1:$arch" "fontconfig-config" "fonts-dejavu-core"; \
+    for package in *.deb; do dpkg-deb --extract "$package" /out; done; \
+    rm -rf /out/usr/share/doc /out/usr/share/bug /out/usr/share/lintian
+
 # Only COPY below: no foreign-architecture command runs, so no emulator is needed.
-FROM alpine:3.22
+FROM debian:trixie-slim
+COPY --from=libraries /out/ /
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --from=build /out/openplayx-connector /usr/local/bin/openplayx-connector

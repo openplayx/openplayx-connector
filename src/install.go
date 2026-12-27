@@ -63,6 +63,11 @@ func platformDropIn() string {
 }
 
 func unitText(prefix, directory string) string {
+	writable := ""
+	if role == roleConnector {
+		// Where media of installed services may live; "-" allows for absence.
+		writable = " -/srv -/mnt -/media"
+	}
 	return fmt.Sprintf(`[Unit]
 Description=OpenPlayX %[1]s (manager + embedded sing-box + %[4]s)
 After=network-online.target
@@ -84,13 +89,31 @@ ProtectHome=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
-ReadWritePaths=%[5]s
+ReadWritePaths=%[5]s%[6]s
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 
 [Install]
 WantedBy=multi-user.target
-`, role, binaryName(), prefix, map[string]string{roleRelay: "frps", roleConnector: "frpc"}[role], directory)
+`, role, binaryName(), prefix, map[string]string{roleRelay: "frps", roleConnector: "frpc"}[role], directory, writable)
+}
+
+// linuxMedia is where installed services keep media on a Linux host.
+const linuxMedia = "/srv/openplayx/media"
+
+// createMediaFolder gives the service account a media folder outside its
+// private state. Failing is fine: another folder can be chosen when a service
+// is installed.
+func createMediaFolder(uid, gid int) {
+	if exists(linuxMedia) {
+		return
+	}
+	if err := makeTraversable(linuxMedia); err == nil {
+		err = os.Lchown(linuxMedia, uid, gid)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "cannot prepare", linuxMedia+":", err)
+		}
+	}
 }
 
 // ensureAccount creates the dedicated system account the service runs as.
@@ -344,6 +367,9 @@ func cmdInstall(_ []string) error {
 	}
 	if err = writeDefinition(manager, []byte(manager.definition(spec))); err != nil {
 		return err
+	}
+	if spec.platform && runtime.GOOS == "linux" && !isOpenWrt() {
+		createMediaFolder(uid, gid)
 	}
 	if options.platform && systemd {
 		// A drop-in survives later install/update runs without --platform.

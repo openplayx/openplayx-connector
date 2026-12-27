@@ -31,6 +31,7 @@
       "searchMissing": "还没有搜索服务关联到此下载服务",
       "mapping": "下载与播放目录",
       "mappingMissing": "设置下载文件夹在播放服务中的位置后，App 才能找到下载好的文件",
+      "mappingLibrary": "下载文件夹在 {name} 的媒体文件夹内，已自动关联",
       "mappingUnchecked": "{place} · 还没有用下载好的文件验证",
       "mappingPassed": "{place} · {file} 的路径和大小一致 · {when}",
       "share": "共享到 Space",

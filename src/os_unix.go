@@ -5,6 +5,7 @@ package main
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"syscall"
 )
 
@@ -42,6 +43,26 @@ func restoreOwnership(directory string) {
 		return
 	}
 	_ = chownTree(directory, int(stat.Uid), int(stat.Gid))
+}
+
+// ownerOf returns the uid that owns path, or -1.
+func ownerOf(path string) int {
+	info, err := os.Stat(path)
+	if err != nil {
+		return -1
+	}
+	if stat, ok := info.Sys().(*syscall.Stat_t); ok {
+		return int(stat.Uid)
+	}
+	return -1
+}
+
+// isMount reports whether path lives on another file system than its parent.
+// In a container that tells a volume from the image, whose files are lost
+// with the container.
+func isMount(path string) bool {
+	var own, parent syscall.Stat_t
+	return syscall.Stat(path, &own) == nil && syscall.Stat(filepath.Dir(path), &parent) == nil && own.Dev != parent.Dev
 }
 
 func syncDir(directory string) error {

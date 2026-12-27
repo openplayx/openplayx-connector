@@ -49,6 +49,11 @@ frpc always uses `transport.proxyURL` and has no direct mode.
 - If the NAS is unreachable, test the single configured target from the home
   side; do not scan the home network. NAS admin pages are never added to the
   mappings automatically.
+- Services installed by the Connector show their state and logs on their page
+  in the manager; the files are in `services/<name>/logs` of the state directory.
+  After repeated failed starts the Connector stops retrying: fix the cause and
+  choose Restart. When it reports a missing media folder, check that the disk is
+  mounted; the Connector never replaces it with an empty folder.
 - App authentication failures need the media account fixed; 401/403 must not
   trigger repeated path switching. The source stays configured, and a
   connection failure must not delete media library resources.

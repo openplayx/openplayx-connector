@@ -145,6 +145,10 @@ func main() {
 		err = cmdRollback(args)
 	case "uninstall":
 		err = cmdUninstall(args)
+	case "service-exec": // internal: a program of an installed service
+		err = cmdServiceExec(args)
+	case "service-run": // internal: an OpenPlayX service that is part of this program
+		err = cmdServiceRun(args)
 	case "version", "--version", "-version":
 		fmt.Printf("%s %s\nsing-box %s\nfrp %s\ncommit %s\n", binaryName(), version, singBoxVersion, frpVersion, commit)
 	case "help", "-h", "--help":

@@ -70,7 +70,10 @@
       "scan": "Search the network",
       "skip": "Add later",
       "saved": "Services already added",
-      "continue": "Continue"
+      "continue": "Continue",
+      "install": "Need a new service?",
+      "installHint": "Connector can install a media library, download and search tools, with no addresses or passwords to fill in.",
+      "installAction": "Choose services to install"
     },
     "check": {
       "title": "Set up and test {name}",
