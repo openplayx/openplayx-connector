@@ -571,6 +571,7 @@ func (p *connectorPlatform) view() obj {
 		result["userCode"] = p.state.KeyCode
 		if qr := pairingQR(p.state.KeyCode, p.state.PairingSeed); qr != "" {
 			result["pairingQR"] = qr
+			result["pairingLink"] = pairingPayload(p.state.KeyCode, p.state.PairingSeed)
 		}
 	}
 	if p.state.Proof != "" && time.Now().Before(p.state.ExpiresAt) {
@@ -578,6 +579,7 @@ func (p *connectorPlatform) view() obj {
 		result["userCode"] = p.state.Code
 		if p.state.Code != "" {
 			payload := pairingPayload(p.state.Code, p.state.PairingSeed)
+			result["pairingLink"] = payload
 			if png, err := qrcode.Encode(payload, qrcode.Medium, 256); err == nil {
 				result["pairingQR"] = "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)
 			}

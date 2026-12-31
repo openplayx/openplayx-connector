@@ -6,7 +6,7 @@
 // passwordForm({onSaved, submit})  sets or changes the password and stays signed in.
 // painted(ctx, key, draw)  draws again only when key() changes, so inputs and
 //   focus survive the polling. draw returns nodes.
-import {act, api, badge, button, card, confirmDialog, field, h, linkButton, login, logout, notice, page, pageHead, refresh, services, signedOut, store, t, timeAgo} from './core.js';
+import {act, api, badge, button, card, confirmDialog, copyText, field, h, linkButton, login, logout, notice, page, pageHead, refresh, services, signedOut, store, t, timeAgo} from './core.js';
 import {call, errorText, goWith, infoNote, send, warningNote} from './catalog.js';
 
 export function painted(ctx, key, draw) {
@@ -57,6 +57,14 @@ export function pairingPanel(ctx, purpose, {onDone = () => {}} = {}) {
   const renew = variant => button(t('setup.pair.renew'), () => send(path, {renew: true}), variant);
   const cancel = label => button(label, () => send('pairing/cancel'), {variant: 'ghost'});
 
+  // The same text as the QR code, for an App on a device without a camera.
+  function linkCopy(link) {
+    const box = h('div.setup-copy'), text = h('code.setup-link', {tabIndex: 0, 'aria-label': t('setup.pair.link')}, link), status = h('p', {role: 'status'});
+    box.append(h('p', t('setup.pair.linkHint')), text,
+      h('div.opx-actions', button(t('setup.pair.copy'), async () => { status.textContent = t(await copyText(link, box, text) ? 'setup.pair.copied' : 'setup.pair.copyFailed'); }, {variant: 'outline', size: 'sm'})), status);
+    return box;
+  }
+
   function draw() {
     const state = store.platform, pairing = state.pairing?.purpose === purpose ? state.pairing : {state: 'none'};
     expires = 0; left = null; asked = false;
@@ -71,7 +79,7 @@ export function pairingPanel(ctx, purpose, {onDone = () => {}} = {}) {
       left = h('p.setup-left');
       tick();
       const qr = h('div.setup-box', h('h3', t('setup.pair.scan')), state.pairingQR && h('img.setup-qr', {src: state.pairingQR, width: 220, height: 220, alt: t('setup.pair.qrAlt')}),
-        h('p', t(keys ? 'setup.pair.scanKeyHint' : 'setup.pair.scanHint')));
+        h('p', t(keys ? 'setup.pair.scanKeyHint' : 'setup.pair.scanHint')), state.pairingLink && linkCopy(state.pairingLink));
       const side = h('div.setup-box', h('h3', t(keys ? 'setup.pair.inApp' : 'setup.pair.manual')),
         keys ? h('p', t('setup.pair.keyNeedsScan')) : [h('p', t('setup.pair.manualHint')), h('strong.setup-code', state.userCode || ''), h('p', t('setup.pair.manualKeys'))],
         h('hr'), h('div', {role: 'status'}, badge(t('setup.pair.waiting'), 'warning')), left, h('p', t('setup.pair.admin')),
@@ -87,7 +95,7 @@ export function pairingPanel(ctx, purpose, {onDone = () => {}} = {}) {
   return painted(ctx, () => {
     const state = store.platform;
     if (finished() && !wasFinished && !told) { told = true; queueMicrotask(onDone); }
-    return [finished(), state.pairing, state.enrollmentName, state.pairingQR, state.userCode, state.approvalURL, state.connectorName];
+    return [finished(), state.pairing, state.enrollmentName, state.pairingQR, state.pairingLink, state.userCode, state.approvalURL, state.connectorName];
   }, draw);
 }
 

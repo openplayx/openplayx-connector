@@ -190,7 +190,8 @@ func TestPlatformKeyRequestGivesBoundConnectorTheSpaceKey(t *testing.T) {
 	if view["pairingPurpose"] != "space_key" || view["userCode"] != "KEYCODE234" || view["pairingQR"] == nil {
 		t.Fatalf("view %v", view)
 	}
-	api.public = qrPublicKey(t, pairingPayload(p.state.KeyCode, p.state.PairingSeed))
+	// The link to paste carries the public key like the QR code does.
+	api.public = qrPublicKey(t, stringValue(view["pairingLink"]))
 	_ = p.sync(ctx)
 	if p.state.SpaceKey != nil || p.state.KeyProof == "" {
 		t.Fatal("pending request resolved early")

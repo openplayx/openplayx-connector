@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/skip2/go-qrcode"
 )
 
 func platformFixture() (obj, obj, []platformTarget) {
@@ -518,12 +520,19 @@ func TestPlatformPairingQRIsLocalAndExpiresWithChallenge(t *testing.T) {
 	if err != nil || img.Bounds().Dx() != 256 || img.Bounds().Dy() != 256 {
 		t.Fatal("invalid pairing QR", err)
 	}
+	// Apps without a camera paste the link, so it has to be what the QR says.
+	if want, err := qrcode.Encode(stringValue(view["pairingLink"]), qrcode.Medium, 256); err != nil || !bytes.Equal(raw, want) {
+		t.Fatalf("pairing link %v differs from the QR code: %v", view["pairingLink"], err)
+	}
+	if page, err := os.ReadFile("web/manager/settings.js"); err != nil || !strings.Contains(string(page), "linkCopy(state.pairingLink)") {
+		t.Fatal("the pairing step does not offer the link", err)
+	}
 	if strings.Contains(canonical(view), "private-proof") {
 		t.Fatal("machine proof exposed")
 	}
 	p.state.ExpiresAt = time.Now().Add(-time.Second)
 	expired := p.view()
-	if expired["pairingQR"] != nil || expired["userCode"] != nil {
+	if expired["pairingQR"] != nil || expired["pairingLink"] != nil || expired["userCode"] != nil {
 		t.Fatal("expired challenge still visible")
 	}
 }

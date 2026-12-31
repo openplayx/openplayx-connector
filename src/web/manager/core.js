@@ -198,6 +198,20 @@ export function act(fn) {
   };
 }
 // variant: '' primary | outline | ghost; tone: danger
+// copyText returns false when the browser refuses; the text in shown, which has
+// a tabIndex, is then selected so that the user can copy it by keyboard. Inside
+// a dialog, holder must be the dialog: everything else is inert.
+export async function copyText(text, holder, shown) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* plain http on the LAN has no clipboard API */ }
+  const area = h('textarea.sr-only', {value: text, readOnly: true, tabIndex: -1, 'aria-hidden': 'true'}), focused = document.activeElement;
+  holder.append(area);
+  area.select();
+  let copied = false;
+  try { copied = document.execCommand('copy'); } catch { /* select it for the user instead */ }
+  area.remove();
+  if (copied) focused?.focus(); else { shown.focus(); getSelection().selectAllChildren(shown); }
+  return copied;
+}
 export function button(label, onclick, {variant = '', tone, size, type = 'button', disabled, iconName} = {}) {
   return h('button.btn', {type, disabled, onclick: onclick && act(onclick), data: {...(variant && {variant}), ...(tone && {tone}), ...(size && {size})}}, iconName && icon(iconName), label);
 }

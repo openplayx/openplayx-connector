@@ -31,6 +31,10 @@
 /* Always dark on white: cameras need the contrast. */
 .setup-qr{align-self:center;width:220px;height:220px;max-width:100%;padding:8px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;image-rendering:pixelated}
 .setup-code{padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);font-family:var(--font-mono);font-size:20px;letter-spacing:.08em;user-select:all;overflow-wrap:anywhere}
+.setup-copy{display:flex;flex-direction:column;gap:8px}
+.setup-link{padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);font-family:var(--font-mono);font-size:12px;line-height:1.5;user-select:all;overflow-wrap:anywhere}
+.setup-link:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.setup-copy [role=status]:empty{display:none}
 .setup-left{font-variant-numeric:tabular-nums}
 .setup-inline{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .setup-inline .field{flex:1;min-width:min(100%,260px)}

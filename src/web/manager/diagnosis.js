@@ -1,5 +1,5 @@
 // Follows one service from this device to the App in five stages.
-import {act, address, api, badge, button, codeText, go, h, linkButton, notice, page, pageHead, service, services, stepRow, store, t, timeAgo} from './core.js';
+import {act, address, api, badge, button, codeText, copyText, go, h, linkButton, notice, page, pageHead, service, services, stepRow, store, t, timeAgo} from './core.js';
 import {send, serviceBody} from './catalog.js';
 
 const STAGES = ['local', 'auth', 'relay', 'space', 'app'];
@@ -35,17 +35,6 @@ function stepLabel(step) {
 }
 
 /* ---- Report ---- */
-async function copyText(text, holder, pre) {
-  try { await navigator.clipboard.writeText(text); return true; } catch { /* plain http on the LAN has no clipboard API */ }
-  const area = h('textarea.sr-only', {value: text, readOnly: true, tabIndex: -1, 'aria-hidden': 'true'}), focused = document.activeElement;
-  holder.append(area); // inside the dialog: everything else is inert
-  area.select();
-  let copied = false;
-  try { copied = document.execCommand('copy'); } catch { /* select it for the user instead */ }
-  area.remove();
-  if (copied) focused?.focus(); else { pre.focus(); getSelection().selectAllChildren(pre); }
-  return copied;
-}
 async function showReport(cleanup) {
   if (document.querySelector('.diag-dialog')) return;
   const {text} = await api('platform/diagnose/report');

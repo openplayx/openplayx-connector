@@ -314,7 +314,8 @@ stores it but cannot read it. The Connector gets the Space key the way a
 paired phone does: the binding QR code (`v=2`) carries an X25519 public key,
 and the approving App seals the Space key to it. An already bound Connector
 uses Settings → Password sync → Authorize password sync, then the App scans
-that QR code. A typed pairing code binds without sharing the key. The
+that QR code or takes the pairing link copied from below it. A typed pairing
+code binds without sharing the key. The
 Connector keeps the plaintext password and the Space key in its private
 0600 `platform.json`, and the local manager never shows a saved password.
 
@@ -338,7 +339,7 @@ Deploy support for `POST /v1/remote-access/connector/unbind` in the control API 
 
 ## Pair with an anonymous Space
 
-Create a pairing code in the Connector manager. In the mobile app, open Settings → Sync space → Bind a Connector and scan the webpage QR code or enter its ten-character code. The app looks up the Connector name and asks a Space administrator to confirm the target Space and pairing code. The Connector then claims its machine identity and publishes the services you chose to share. No email is required. The QR contains only the short-lived approval code, never machine proof, sessions, or recovery keys. Space members cannot approve bindings; the email confirmation link remains an alternative.
+Create a pairing code in the Connector manager. In the mobile app, open Settings → Sync space → Bind a Connector and scan the webpage QR code, paste the pairing link shown below it, or enter its ten-character code. The app looks up the Connector name and asks a Space administrator to confirm the target Space and pairing code. The Connector then claims its machine identity and publishes the services you chose to share. No email is required. The QR contains only the short-lived approval code, never machine proof, sessions, or recovery keys. Space members cannot approve bindings; the email confirmation link remains an alternative.
 
 ## Production and developer test environments
 
